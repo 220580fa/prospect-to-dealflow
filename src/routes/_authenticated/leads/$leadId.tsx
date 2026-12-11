@@ -23,8 +23,8 @@ import {
   TaskDialog,
 } from "@/components/crm/dialogs";
 import { WhatsAppChat } from "@/components/crm/whatsapp-chat";
+import { InteractionHistory } from "@/components/crm/card-history";
 import {
-  useActivities,
   useCurrentProfile,
   useDeals,
   useLeads,
@@ -69,7 +69,6 @@ function LeadDetail() {
   const { data: tasks = [] } = useTasks();
   const { data: meetings = [] } = useMeetings();
   const { data: deals = [] } = useDeals();
-  const { data: activities = [] } = useActivities(leadId);
   const { data: reasons = [] } = useLossReasons();
   const { data: profile } = useCurrentProfile();
 
@@ -161,8 +160,8 @@ function LeadDetail() {
           </div>
         </aside>
 
-        <Tabs defaultValue="timeline">
-          <TabsList>
+        <Tabs defaultValue="timeline" className="min-w-0">
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
             <TabsTrigger value="timeline">Timeline</TabsTrigger>
             <TabsTrigger value="tarefas">Tarefas ({leadTasks.length})</TabsTrigger>
             <TabsTrigger value="reunioes">Reuniões ({leadMeetings.length})</TabsTrigger>
@@ -172,20 +171,7 @@ function LeadDetail() {
           </TabsList>
 
           <TabsContent value="timeline" className="panel mt-4 p-5">
-            <div className="space-y-4">
-              {activities.map((a) => (
-                <div key={a["id"]} className="border-l-2 border-[var(--flow)]/40 pl-4">
-                  <p className="text-sm font-medium">{a["title"]}</p>
-                  {a["description"] && (
-                    <p className="text-sm text-muted-foreground">{a["description"]}</p>
-                  )}
-                  <p className="label-mono mt-1">{dateTime(a["occurred_at"])}</p>
-                </div>
-              ))}
-              {activities.length === 0 && (
-                <p className="text-sm text-muted-foreground">Nenhuma interação registrada ainda.</p>
-              )}
-            </div>
+            <InteractionHistory key={leadId} target={{ title: leadName(lead), leadId }} />
           </TabsContent>
 
           <TabsContent value="tarefas" className="panel mt-4 p-5">

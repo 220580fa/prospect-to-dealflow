@@ -9,4 +9,4 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Funnel card histories use the existing activities table, scoped by lead_id for prospect cards and deal_id for sales cards, so interactions stay with the correct record without a duplicate history store.
+- Funnel card histories and the lead Timeline share InteractionHistory backed by activities, scoped by lead_id for prospects and deal_id for sales; edits update only interaction content so the original record associations and occurrence date stay intact.
