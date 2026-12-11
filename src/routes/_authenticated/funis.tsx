@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -8,6 +8,7 @@ import { KanbanBoard, idleDaysOf, type KanbanCard } from "@/components/crm/kanba
 import { LeadDialog, LossDialog, Pick, QualificationDialog } from "@/components/crm/dialogs";
 import {
   useDeals,
+  useFunnels,
   useLeads,
   useLossReasons,
   useMeetings,
@@ -27,6 +28,8 @@ import { useWhatsAppConversations, useWhatsAppRealtime } from "@/lib/whatsapp-da
 import { runWhatsAppStageAutomations } from "@/lib/whatsapp.functions";
 import { useCurrentProfile } from "@/lib/crm-data";
 import { CardHistory, type HistoryTarget } from "@/components/crm/card-history";
+import { NewFunnelDialog, RemoveFunnelDialog, StageDialog } from "@/components/crm/funnel-dialogs";
+import { SQL_STAGE_ID, WON_STAGE_ID } from "@/lib/funnel-management";
 
 export const Route = createFileRoute("/_authenticated/funis")({
   head: () => ({
@@ -45,14 +48,18 @@ export const Route = createFileRoute("/_authenticated/funis")({
 function FunisPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [funnel, setFunnel] = useState<string>(PROSPECT_FUNNEL_ID);
+  const [selectedFunnel, setFunnel] = useState<string>(PROSPECT_FUNNEL_ID);
   const [ownerFilter, setOwnerFilter] = useState("all");
   const [newLead, setNewLead] = useState(false);
   const [qualifyLead, setQualifyLead] = useState<Row | null>(null);
   const [lossTarget, setLossTarget] = useState<{ table: "leads" | "deals"; id: string } | null>(null);
   const [chatLead, setChatLead] = useState<Row | null>(null);
   const [historyTarget, setHistoryTarget] = useState<HistoryTarget | null>(null);
+  const [creatingFunnel, setCreatingFunnel] = useState(false);
+  const [removingFunnel, setRemovingFunnel] = useState<Row | null>(null);
+  const [editingStage, setEditingStage] = useState<{ stage: Row | null; funnelId: string } | null>(null);
 
+  const { data: allFunnels = [], isPending: loadingFunnels, isError: funnelsError, refetch: retryFunnels } = useFunnels();
   const { data: stages = [] } = useStages();
   const { data: leads = [] } = useLeads();
   const { data: deals = [] } = useDeals();
@@ -74,18 +81,21 @@ function FunisPage() {
     return map;
   }, [conversations]);
 
-  const isProspect = funnel === PROSPECT_FUNNEL_ID;
+  const funnels = allFunnels.filter((row) => !row["archived"]);
+  const activeFunnel = funnels.find((row) => row["id"] === selectedFunnel) ?? funnels[0];
+  const funnel = String(activeFunnel?.["id"] ?? "");
+  const isProspect = activeFunnel?.["kind"] === "prospeccao";
   const funnelStages = useMemo(
     () => stages.filter((s) => s["funnel_id"] === funnel).sort((a, b) => a["position"] - b["position"]),
     [stages, funnel],
   );
-  const sqlStage = stages.find((s) => s["funnel_id"] === PROSPECT_FUNNEL_ID && s["name"] === "SQL");
+  const sqlStage = stages.find((s) => s["id"] === SQL_STAGE_ID);
   const firstSalesStage = stages
     .filter((s) => s["funnel_id"] === SALES_FUNNEL_ID)
     .sort((a, b) => a["position"] - b["position"])[0];
 
   const refresh = () => {
-    ["leads", "deals", "tasks", "meetings", "activities", "meeting_qualifications"].forEach((k) =>
+    ["funnels", "stages", "leads", "deals", "tasks", "meetings", "activities", "meeting_qualifications"].forEach((k) =>
       qc.invalidateQueries({ queryKey: [k] }),
     );
   };
@@ -136,7 +146,7 @@ function FunisPage() {
     const table = isProspect ? "leads" : "deals";
     const stage = stages.find((s) => s["id"] === stageId);
     try {
-      if (!isProspect && stage?.["name"] === "Ganho") {
+      if (!isProspect && (stage?.["id"] === WON_STAGE_ID || stage?.["name"] === "Ganho")) {
         await updateRow("deals", card.id, {
           stage_id: stageId,
           status: "ganho",
@@ -167,12 +177,16 @@ function FunisPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Tabs value={funnel} onValueChange={setFunnel}>
-          <TabsList>
-            <TabsTrigger value={PROSPECT_FUNNEL_ID}>Prospecção</TabsTrigger>
-            <TabsTrigger value={SALES_FUNNEL_ID}>Funil de Venda</TabsTrigger>
+        <Tabs value={funnel} onValueChange={setFunnel} className="min-w-0 max-w-full">
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
+            {funnels.map((row) => <TabsTrigger key={row["id"]} value={String(row["id"])} className="h-auto max-w-full whitespace-normal break-words">{row["name"]}</TabsTrigger>)}
           </TabsList>
         </Tabs>
+        <Button variant="outline" onClick={() => setCreatingFunnel(true)}><Plus />Novo funil</Button>
+        {activeFunnel && <>
+          <Button variant="outline" onClick={() => setEditingStage({ stage: null, funnelId: funnel })}><Plus />Nova etapa</Button>
+          <Button variant="ghost" size="icon" title="Excluir funil" aria-label="Excluir funil" onClick={() => setRemovingFunnel(activeFunnel)}><Trash2 className="text-destructive" /></Button>
+        </>}
         <div className="w-56">
           <Pick
             value={ownerFilter}
@@ -187,11 +201,16 @@ function FunisPage() {
           {cards.length} cards · {compact(totals)} ({brl(totals)})
         </div>
         {isProspect && (
-          <Button onClick={() => setNewLead(true)}>
+          <Button disabled={funnelStages.length === 0} onClick={() => setNewLead(true)}>
             <Plus className="mr-2 h-4 w-4" /> Novo lead
           </Button>
         )}
       </div>
+
+      {loadingFunnels && <p className="text-sm text-muted-foreground">Carregando funis...</p>}
+      {funnelsError && <div className="space-y-2"><p className="text-sm text-destructive">Não foi possível carregar os funis.</p><Button variant="outline" onClick={() => retryFunnels()}>Tentar novamente</Button></div>}
+      {!loadingFunnels && !funnelsError && !activeFunnel && <p className="text-sm text-muted-foreground">Nenhum funil cadastrado.</p>}
+      {activeFunnel && funnelStages.length === 0 && <p className="text-sm text-muted-foreground">Este funil ainda não tem etapas.</p>}
 
       <KanbanBoard
         stages={funnelStages}
@@ -203,6 +222,7 @@ function FunisPage() {
           })
         }
         onMove={onMove}
+        onEditStage={(stage) => setEditingStage({ stage, funnelId: funnel })}
         onHistory={(card) => setHistoryTarget(isProspect
           ? { title: card.title, leadId: card.id }
           : { title: card.title, dealId: card.id, ...(card.raw["lead_id"] ? { leadId: String(card.raw["lead_id"]) } : {}) })}
@@ -210,6 +230,10 @@ function FunisPage() {
           setChatLead(isProspect ? c.raw : (leads.find((l) => l["id"] === c.raw["lead_id"]) ?? null))
         }
       />
+
+      {creatingFunnel && <NewFunnelDialog funnels={allFunnels} onClose={() => setCreatingFunnel(false)} onSaved={(id) => { setFunnel(id); refresh(); }} />}
+      {editingStage && <StageDialog funnelId={editingStage.funnelId} stage={editingStage.stage} stages={stages.filter((stage) => stage["funnel_id"] === editingStage.funnelId)} onClose={() => setEditingStage(null)} onSaved={refresh} />}
+      {removingFunnel && <RemoveFunnelDialog funnel={removingFunnel} recordCount={leads.filter((row) => row["funnel_id"] === removingFunnel["id"]).length + deals.filter((row) => row["funnel_id"] === removingFunnel["id"]).length} onClose={() => setRemovingFunnel(null)} onSaved={refresh} />}
 
       {historyTarget && <CardHistory target={historyTarget} onClose={() => setHistoryTarget(null)} />}
 
@@ -228,7 +252,8 @@ function FunisPage() {
         stages={funnelStages}
         profiles={profiles}
         existingLeads={leads}
-        defaults={{ funnel_id: PROSPECT_FUNNEL_ID, stage_id: funnelStages[0]?.["id"] }}
+        key={`${funnel}:${newLead}`}
+        defaults={{ funnel_id: funnel, stage_id: funnelStages[0]?.["id"] }}
         onSaved={refresh}
       />
 

@@ -3,3 +3,7 @@
 - [x] Aplicar atualização de segurança obrigatória e confirmar a prévia sem erros.
 - [x] Acrescentar e editar interações diretamente na Timeline do card aberto, reutilizando o mesmo histórico; prévia sem erros.
 - [ ] Validar inclusão e edição com dados reais na Timeline: bloqueado pela autorização recusada para a conta de teste.
+- [x] Permitir renomear etapas e acrescentar colunas no funil.
+- [x] Permitir criar funis e excluir da lista funis adicionais vazios sem perder registros ou interromper integrações.
+- [x] Validar regras de gerenciamento de funis: cinco testes aprovados e prévia sem erros.
+- [ ] Validar criação, renomeação e exclusão com sessão autenticada: acesso de teste não autorizado.

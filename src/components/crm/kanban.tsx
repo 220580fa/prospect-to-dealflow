@@ -10,7 +10,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { AlertTriangle, Clock, Flame, History, MessageCircle, Sparkles } from "lucide-react";
+import { AlertTriangle, Clock, Flame, History, MessageCircle, Pencil, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { brl, compact, daysSince } from "@/lib/crm";
 import { cn } from "@/lib/utils";
@@ -137,12 +137,14 @@ function Column({
   onOpen,
   onWhatsApp,
   onHistory,
+  onEditStage,
 }: {
   stage: Row;
   cards: KanbanCard[];
   onOpen: (c: KanbanCard) => void;
   onWhatsApp?: ((c: KanbanCard) => void) | undefined;
   onHistory: (c: KanbanCard) => void;
+  onEditStage: (stage: Row) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage["id"] });
   const total = cards.reduce((s, c) => s + c.value, 0);
@@ -150,13 +152,16 @@ function Column({
   return (
     <div className="flex w-[288px] shrink-0 flex-col">
       <div className="mb-3 flex items-baseline justify-between border-b-2 pb-2" style={{ borderColor: stage["color"] ?? "var(--flow)" }}>
-        <div>
-          <p className="text-sm font-semibold">{stage["name"]}</p>
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-sm font-semibold">{stage["name"]}</p>
           <p className="label-mono mt-1">
             {cards.length} · {compact(total)}
           </p>
         </div>
-        <span className="label-mono">{stage["probability"]}%</span>
+        <div className="ml-2 flex shrink-0 items-center gap-1">
+          <span className="label-mono">{stage["probability"]}%</span>
+          <Button variant="ghost" size="icon" className="h-8 w-8" title="Editar nome da etapa" aria-label={`Editar etapa: ${stage["name"]}`} onClick={() => onEditStage(stage)}><Pencil /></Button>
+        </div>
       </div>
       <div
         ref={setNodeRef}
@@ -183,6 +188,7 @@ export function KanbanBoard({
   onMove,
   onWhatsApp,
   onHistory,
+  onEditStage,
 }: {
   stages: Row[];
   cards: KanbanCard[];
@@ -190,6 +196,7 @@ export function KanbanBoard({
   onMove: (card: KanbanCard, stageId: string) => void;
   onWhatsApp?: ((c: KanbanCard) => void) | undefined;
   onHistory: (c: KanbanCard) => void;
+  onEditStage: (stage: Row) => void;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
@@ -215,6 +222,7 @@ export function KanbanBoard({
             onOpen={onOpen}
             onWhatsApp={onWhatsApp}
             onHistory={onHistory}
+            onEditStage={onEditStage}
           />
         ))}
       </div>
