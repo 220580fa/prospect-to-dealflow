@@ -1,5 +1,5 @@
 - [x] Adicionar histórico e registro de interações aos cards dos dois funis.
 - [ ] Validar gravação e consulta com sessão autenticada: bloqueado pela autorização recusada para a conta de teste.
 - [x] Aplicar atualização de segurança obrigatória e confirmar a prévia sem erros.
-- [ ] Acrescentar e editar interações diretamente na Timeline do card aberto, reutilizando o mesmo histórico.
-- [ ] Validar inclusão e edição das interações na Timeline.
+- [x] Acrescentar e editar interações diretamente na Timeline do card aberto, reutilizando o mesmo histórico; prévia sem erros.
+- [ ] Validar inclusão e edição com dados reais na Timeline: bloqueado pela autorização recusada para a conta de teste.
