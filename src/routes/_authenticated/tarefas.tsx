@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/tarefas")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Tarefas — Glodeu CRM" },
       { name: "description", content: "Agenda operacional do time: tarefas atrasadas, de hoje e futuras com dono e prioridade." },
       { property: "og:title", content: "Tarefas — Glodeu CRM" },

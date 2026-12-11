@@ -13,6 +13,16 @@ const oauth = () => (supabase.auth as unknown as { oauth: OAuthApi }).oauth;
 
 export const Route = createFileRoute("/.lovable/oauth/consent")({
   ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Autorizar agente — Glodeu CRM" },
+      { name: "description", content: "Autorize o acesso de um agente ao Glodeu CRM." },
+      { property: "og:title", content: "Autorizar agente — Glodeu CRM" },
+      { property: "og:description", content: "Gerencie a autorização de acesso de agentes ao CRM." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   validateSearch: (s: Record<string, unknown>) => ({
     authorization_id: typeof s['authorization_id'] === "string" ? s['authorization_id'] : "",
   }),

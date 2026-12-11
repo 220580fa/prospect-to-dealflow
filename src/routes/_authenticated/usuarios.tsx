@@ -5,6 +5,8 @@ import { initials } from "@/lib/crm";
 export const Route = createFileRoute("/_authenticated/usuarios")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Usuários e times — Glodeu CRM" },
       { name: "description", content: "Equipe comercial, papéis de acesso e distribuição por time." },
       { property: "og:title", content: "Usuários e times — Glodeu CRM" },

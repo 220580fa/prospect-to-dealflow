@@ -4,6 +4,8 @@ import { useTemplates } from "@/lib/crm-data";
 export const Route = createFileRoute("/_authenticated/conversas")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Conversas e templates — Glodeu CRM" },
       { name: "description", content: "Modelos de mensagem para WhatsApp e e-mail usados na cadência comercial." },
       { property: "og:title", content: "Conversas e templates — Glodeu CRM" },

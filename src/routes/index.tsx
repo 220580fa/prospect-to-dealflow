@@ -4,6 +4,8 @@ import { ArrowRight, GitBranch, LineChart, Workflow } from "lucide-react";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Glodeu CRM — Infraestrutura comercial" },
       {
         name: "description",

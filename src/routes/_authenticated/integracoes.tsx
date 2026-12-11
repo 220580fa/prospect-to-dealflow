@@ -7,6 +7,8 @@ import { useWhatsAppConnections } from "@/lib/whatsapp-data";
 export const Route = createFileRoute("/_authenticated/integracoes")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Integrações e automações — Glodeu CRM" },
       { name: "description", content: "Regras automáticas de tarefas, alertas e distribuição de leads." },
       { property: "og:title", content: "Integrações e automações — Glodeu CRM" },

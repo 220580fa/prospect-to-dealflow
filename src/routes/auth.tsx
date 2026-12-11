@@ -18,6 +18,8 @@ export const Route = createFileRoute("/auth")({
 
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Entrar — Glodeu CRM" },
       { name: "description", content: "Acesse o CRM comercial da Glodeu." },
       { property: "og:title", content: "Entrar — Glodeu CRM" },

@@ -15,6 +15,8 @@ import { PROSPECT_FUNNEL_ID, SALES_FUNNEL_ID, brl, compact, dateTime, leadName, 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Dashboard comercial — Glodeu CRM" },
       { name: "description", content: "Pipeline, conversão, forecast e performance do time comercial." },
       { property: "og:title", content: "Dashboard comercial — Glodeu CRM" },

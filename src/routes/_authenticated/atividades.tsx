@@ -5,6 +5,8 @@ import { dateTime, leadName } from "@/lib/crm";
 export const Route = createFileRoute("/_authenticated/atividades")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Atividades — Glodeu CRM" },
       { name: "description", content: "Histórico completo de interações, mudanças de etapa e registros do time comercial." },
       { property: "og:title", content: "Atividades — Glodeu CRM" },

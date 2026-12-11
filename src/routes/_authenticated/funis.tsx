@@ -31,6 +31,8 @@ import { CardHistory, type HistoryTarget } from "@/components/crm/card-history";
 export const Route = createFileRoute("/_authenticated/funis")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Funis de Prospecção e Venda — Glodeu CRM" },
       { name: "description", content: "Kanban de prospecção e venda com arrastar e soltar, alertas de estagnação e qualificação obrigatória." },
       { property: "og:title", content: "Funis de Prospecção e Venda — Glodeu CRM" },

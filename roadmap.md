@@ -1,3 +1,3 @@
-- [ ] Adicionar histórico e registro de interações aos cards dos dois funis.
-- [ ] Validar gravação e consulta pelo CRM.
-- [ ] Aplicar atualização de segurança obrigatória.
+- [x] Adicionar histórico e registro de interações aos cards dos dois funis.
+- [ ] Validar gravação e consulta com sessão autenticada: bloqueado pela autorização recusada para a conta de teste.
+- [x] Aplicar atualização de segurança obrigatória e confirmar a prévia sem erros.

@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/leads/")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Leads — Glodeu CRM" },
       { name: "description", content: "Base completa de leads com filtros por etapa, responsável, origem e temperatura." },
       { property: "og:title", content: "Leads — Glodeu CRM" },

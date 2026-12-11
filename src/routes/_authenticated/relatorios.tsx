@@ -6,6 +6,8 @@ import { PROSPECT_FUNNEL_ID, brl, pct } from "@/lib/crm";
 export const Route = createFileRoute("/_authenticated/relatorios")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Relatórios comerciais — Glodeu CRM" },
       { name: "description", content: "Conversão por etapa, motivos de perda, origem dos leads e performance por vendedor." },
       { property: "og:title", content: "Relatórios comerciais — Glodeu CRM" },

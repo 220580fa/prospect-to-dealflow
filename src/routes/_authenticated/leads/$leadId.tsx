@@ -49,6 +49,8 @@ import {
 export const Route = createFileRoute("/_authenticated/leads/$leadId")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Detalhe do lead — Glodeu CRM" },
       { name: "description", content: "Visão 360° do lead: dados, histórico, tarefas, reuniões e qualificação." },
       { property: "og:title", content: "Detalhe do lead — Glodeu CRM" },

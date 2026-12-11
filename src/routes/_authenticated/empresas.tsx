@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/_authenticated/empresas")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Empresas — Glodeu CRM" },
       { name: "description", content: "Cadastro de empresas com segmento, porte, contatos e negócios vinculados." },
       { property: "og:title", content: "Empresas — Glodeu CRM" },

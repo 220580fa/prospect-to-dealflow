@@ -8,6 +8,8 @@ import { dateTime, leadName } from "@/lib/crm";
 export const Route = createFileRoute("/_authenticated/agenda")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Agenda de reuniões — Glodeu CRM" },
       { name: "description", content: "Reuniões agendadas, realizadas, remarcadas e no-show do time comercial." },
       { property: "og:title", content: "Agenda de reuniões — Glodeu CRM" },
