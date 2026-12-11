@@ -10,7 +10,8 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { AlertTriangle, Clock, Flame, MessageCircle, Sparkles } from "lucide-react";
+import { AlertTriangle, Clock, Flame, History, MessageCircle, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { brl, compact, daysSince } from "@/lib/crm";
 import { cn } from "@/lib/utils";
 import type { Row } from "@/lib/crm-data";
@@ -35,10 +36,12 @@ function CardItem({
   card,
   onOpen,
   onWhatsApp,
+  onHistory,
 }: {
   card: KanbanCard;
   onOpen: (c: KanbanCard) => void;
   onWhatsApp?: ((c: KanbanCard) => void) | undefined;
+  onHistory: (c: KanbanCard) => void;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: card.id });
   const idle = card.idleDays ?? 0;
@@ -94,6 +97,18 @@ function CardItem({
         {typeof card.score === "number" && (
           <span className="label-mono">score {card.score}</span>
         )}
+      </div>
+      <div className="mt-2 flex items-center gap-2 border-t border-border pt-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 px-2 text-xs"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); onHistory(card); }}
+          title="Consultar histórico e registrar interação"
+        >
+          <History /> Histórico
+        </Button>
         {onWhatsApp && (
           <button
             onClick={(e) => {
@@ -121,11 +136,13 @@ function Column({
   cards,
   onOpen,
   onWhatsApp,
+  onHistory,
 }: {
   stage: Row;
   cards: KanbanCard[];
   onOpen: (c: KanbanCard) => void;
   onWhatsApp?: ((c: KanbanCard) => void) | undefined;
+  onHistory: (c: KanbanCard) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage["id"] });
   const total = cards.reduce((s, c) => s + c.value, 0);
@@ -149,7 +166,7 @@ function Column({
         )}
       >
         {cards.map((c) => (
-          <CardItem key={c.id} card={c} onOpen={onOpen} onWhatsApp={onWhatsApp} />
+          <CardItem key={c.id} card={c} onOpen={onOpen} onWhatsApp={onWhatsApp} onHistory={onHistory} />
         ))}
         {cards.length === 0 && (
           <p className="px-2 py-6 text-center text-xs text-muted-foreground">Sem cards</p>
@@ -165,12 +182,14 @@ export function KanbanBoard({
   onOpen,
   onMove,
   onWhatsApp,
+  onHistory,
 }: {
   stages: Row[];
   cards: KanbanCard[];
   onOpen: (c: KanbanCard) => void;
   onMove: (card: KanbanCard, stageId: string) => void;
   onWhatsApp?: ((c: KanbanCard) => void) | undefined;
+  onHistory: (c: KanbanCard) => void;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
@@ -195,6 +214,7 @@ export function KanbanBoard({
             cards={cards.filter((c) => c.stageId === s["id"])}
             onOpen={onOpen}
             onWhatsApp={onWhatsApp}
+            onHistory={onHistory}
           />
         ))}
       </div>

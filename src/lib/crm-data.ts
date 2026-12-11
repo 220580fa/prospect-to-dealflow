@@ -38,12 +38,13 @@ export const useAutomations = () => useTable("automation_rules", (q) => q.order(
 export const useTemplates = () => useTable("message_templates", (q) => q.order("name"));
 export const useSettings = () => useTable("app_settings");
 
-export const useActivities = (leadId?: string) =>
+export const useActivities = (leadId?: string, dealId?: string) =>
   useQuery({
-    queryKey: ["activities", leadId ?? "all"],
+    queryKey: ["activities", leadId ?? "all", dealId ?? "all"],
     queryFn: async () => {
       let q: any = db.from("activities").select("*").order("occurred_at", { ascending: false });
-      if (leadId) q = q.eq("lead_id", leadId);
+      if (dealId) q = q.eq("deal_id", dealId);
+      else if (leadId) q = q.eq("lead_id", leadId);
       else q = q.limit(120);
       const { data, error } = await q;
       if (error) throw error;

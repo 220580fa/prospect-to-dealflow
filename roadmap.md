@@ -1,0 +1,3 @@
+- [ ] Adicionar histórico e registro de interações aos cards dos dois funis.
+- [ ] Validar gravação e consulta pelo CRM.
+- [ ] Aplicar atualização de segurança obrigatória.

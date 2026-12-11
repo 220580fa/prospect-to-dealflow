@@ -26,6 +26,7 @@ import { WhatsAppChat } from "@/components/crm/whatsapp-chat";
 import { useWhatsAppConversations, useWhatsAppRealtime } from "@/lib/whatsapp-data";
 import { runWhatsAppStageAutomations } from "@/lib/whatsapp.functions";
 import { useCurrentProfile } from "@/lib/crm-data";
+import { CardHistory, type HistoryTarget } from "@/components/crm/card-history";
 
 export const Route = createFileRoute("/_authenticated/funis")({
   head: () => ({
@@ -48,6 +49,7 @@ function FunisPage() {
   const [qualifyLead, setQualifyLead] = useState<Row | null>(null);
   const [lossTarget, setLossTarget] = useState<{ table: "leads" | "deals"; id: string } | null>(null);
   const [chatLead, setChatLead] = useState<Row | null>(null);
+  const [historyTarget, setHistoryTarget] = useState<HistoryTarget | null>(null);
 
   const { data: stages = [] } = useStages();
   const { data: leads = [] } = useLeads();
@@ -199,10 +201,15 @@ function FunisPage() {
           })
         }
         onMove={onMove}
+        onHistory={(card) => setHistoryTarget(isProspect
+          ? { title: card.title, leadId: card.id }
+          : { title: card.title, dealId: card.id, ...(card.raw["lead_id"] ? { leadId: String(card.raw["lead_id"]) } : {}) })}
         onWhatsApp={(c) =>
           setChatLead(isProspect ? c.raw : (leads.find((l) => l["id"] === c.raw["lead_id"]) ?? null))
         }
       />
+
+      {historyTarget && <CardHistory target={historyTarget} onClose={() => setHistoryTarget(null)} />}
 
       <Dialog open={!!chatLead} onOpenChange={(v) => !v && setChatLead(null)}>
         <DialogContent className="max-w-2xl">
