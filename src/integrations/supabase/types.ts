@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -31,6 +31,7 @@ export type Database = {
           title: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           channel?: string | null
@@ -114,6 +115,7 @@ export type Database = {
           summary: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           agent?: string
@@ -187,17 +189,18 @@ export type Database = {
         Row: {
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -213,6 +216,7 @@ export type Database = {
           trigger_event: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           action_config?: Json | null
           action_type: string
@@ -255,6 +259,7 @@ export type Database = {
           updated_at: string
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           cnpj?: string | null
@@ -317,6 +322,7 @@ export type Database = {
           updated_at: string
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id?: string | null
           created_at?: string
@@ -369,6 +375,7 @@ export type Database = {
           quantity: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           deal_id: string
           id?: string
@@ -424,6 +431,7 @@ export type Database = {
           value: number
           won_at: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id?: string | null
           contact_id?: string | null
@@ -526,6 +534,7 @@ export type Database = {
           position: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           archived?: boolean
           created_at?: string
@@ -561,6 +570,7 @@ export type Database = {
           team_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -607,6 +617,7 @@ export type Database = {
           lead_id: string
           tag_id: string
         }
+        ComputedFields: never
         Insert: {
           lead_id: string
           tag_id: string
@@ -673,6 +684,7 @@ export type Database = {
           website: string | null
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           campaign?: string | null
           city?: string | null
@@ -798,6 +810,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -845,6 +858,7 @@ export type Database = {
           problem: string | null
           timing: string | null
         }
+        ComputedFields: never
         Insert: {
           budget_status?: string | null
           competitors?: string | null
@@ -961,6 +975,7 @@ export type Database = {
           status: Database["public"]["Enums"]["meeting_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cancel_reason?: string | null
           company_id?: string | null
@@ -1042,6 +1057,7 @@ export type Database = {
           subject: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           channel?: string
@@ -1073,6 +1089,7 @@ export type Database = {
           title: string
           type: string | null
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -1114,6 +1131,7 @@ export type Database = {
           price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           category?: string | null
@@ -1151,6 +1169,7 @@ export type Database = {
           team_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_user_id?: string | null
           avatar_color?: string | null
@@ -1200,6 +1219,7 @@ export type Database = {
           probability: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -1237,6 +1257,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -1270,6 +1291,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id?: string | null
           completed_at?: string | null
@@ -1345,6 +1367,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1368,6 +1391,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1391,6 +1415,7 @@ export type Database = {
           updated_at: string
           webhook_token: string
         }
+        ComputedFields: never
         Insert: {
           api_key: string
           base_url: string
@@ -1433,6 +1458,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auto_create_lead?: boolean
           created_at?: string
@@ -1488,6 +1514,7 @@ export type Database = {
           unread_count: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_user_id?: string | null
           connection_id?: string | null
@@ -1561,6 +1588,7 @@ export type Database = {
           status: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           connection_id?: string | null
@@ -1642,6 +1670,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           body: string
@@ -1667,7 +1696,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      can_view_all: { Args: never; Returns: boolean }
+      can_view_all: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
