@@ -64,20 +64,7 @@ export const useCurrentProfile = () =>
         .select("*")
         .eq("auth_user_id", user.id)
         .maybeSingle();
-      if (existing) return existing as Row;
-      const { data: created, error } = await db
-        .from("profiles")
-        .insert({
-          auth_user_id: user.id,
-          name: (user.user_metadata?.['name'] as string) ?? user.email?.split("@")[0] ?? "Usuário",
-          email: user.email ?? null,
-          job_title: "Administrador",
-        })
-        .select()
-        .single();
-      if (error) throw error;
-      await db.from("user_roles").insert({ user_id: user.id, role: "administrador" });
-      return created as Row;
+      return (existing ?? null) as Row | null;
     },
   });
 
