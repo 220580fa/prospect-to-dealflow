@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { crmSaveError, writeError } from "@/lib/crm-write";
 
 // Untyped surface: the CRM builds dynamic queries across many tables.
 const db = supabase as any;
@@ -10,7 +12,7 @@ const list = (table: string, build?: (q: any) => any) => async () => {
   let q: any = db.from(table).select("*");
   if (build) q = build(q);
   const { data, error } = await q;
-  if (error) throw error;
+  if (error) throw writeError(error);
   return (data ?? []) as Row[];
 };
 
@@ -47,7 +49,7 @@ export const useActivities = (leadId?: string, dealId?: string) =>
       else if (leadId) q = q.eq("lead_id", leadId);
       else q = q.limit(120);
       const { data, error } = await q;
-      if (error) throw error;
+      if (error) throw writeError(error);
       return (data ?? []) as Row[];
     },
   });
@@ -56,14 +58,16 @@ export const useCurrentProfile = () =>
   useQuery({
     queryKey: ["current-profile"],
     queryFn: async () => {
-      const { data: userData } = await supabase.auth.getUser();
+      const { data: userData, error: authError } = await supabase.auth.getUser();
+      if (authError) throw writeError(authError);
       const user = userData.user;
       if (!user) return null;
-      const { data: existing } = await db
+      const { data: existing, error } = await db
         .from("profiles")
         .select("*")
         .eq("auth_user_id", user.id)
         .maybeSingle();
+      if (error) throw writeError(error);
       return (existing ?? null) as Row | null;
     },
   });
@@ -73,7 +77,7 @@ export const useRoles = () =>
     queryKey: ["user_roles"],
     queryFn: async () => {
       const { data, error } = await db.from("user_roles").select("*");
-      if (error) throw error;
+      if (error) throw writeError(error);
       return (data ?? []) as Row[];
     },
   });
@@ -95,22 +99,29 @@ export function useCrmMutation<TVars>(
 }
 
 export async function logActivity(entry: Row) {
-  await db.from("activities").insert(entry);
+  const { error } = await db.from("activities").insert(entry);
+  if (error) toast.warning(`A alteração foi salva, mas o histórico não foi registrado. ${crmSaveError(error)}`);
 }
 
 export async function insertRow(table: string, values: Row) {
   const { data, error } = await db.from(table).insert(values).select().single();
-  if (error) throw error;
+  if (error) throw writeError(error);
   return data as Row;
 }
 
 export async function updateRow(table: string, id: string, values: Row) {
   const { data, error } = await db.from(table).update(values).eq("id", id).select().single();
-  if (error) throw error;
+  if (error) throw writeError(error);
   return data as Row;
 }
 
 export async function deleteRow(table: string, id: string) {
-  const { error } = await db.from(table).delete().eq("id", id);
-  if (error) throw error;
+  const { data, error } = await db.from(table).delete().eq("id", id).select("id").single();
+  if (error) throw writeError(error);
+}
+
+export async function qualifyLead(values: Row) {
+  const { data, error } = await db.rpc("qualify_crm_lead", values);
+  if (error) throw writeError(error);
+  return data as string;
 }

@@ -8,7 +8,7 @@ export default defineTool({
   description: "Cria uma tarefa de follow-up no CRM, opcionalmente vinculada a um lead.",
   inputSchema: {
     title: z.string().trim().min(1).describe("Título da tarefa."),
-    due_at: z.string().trim().min(1).describe("Data/hora de vencimento em ISO 8601."),
+    due_at: z.string().trim().min(1).refine((value) => Number.isFinite(new Date(value).getTime()), "Informe uma data válida.").describe("Data/hora de vencimento em ISO 8601."),
     description: z.string().trim().optional().describe("Detalhes da tarefa."),
     type: z.string().trim().optional().describe("Tipo da tarefa (ex.: ligacao, email, reuniao)."),
     lead_id: z.string().uuid().optional().describe("ID do lead relacionado."),

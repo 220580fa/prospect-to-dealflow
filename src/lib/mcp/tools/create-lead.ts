@@ -22,7 +22,9 @@ export default defineTool({
       return { content: [{ type: "text", text: "Não autenticado" }], isError: true };
     }
     const supabase = supabaseForUser(ctx);
-    const { data, error } = await supabase.from("leads").insert(input).select().single();
+    const { data: stage, error: stageError } = await supabase.from("stages").select("id, funnel_id").eq("funnel_id", "11111111-1111-4111-8111-111111111111").order("position").limit(1).maybeSingle();
+    if (stageError || !stage) return { content: [{ type: "text", text: "Não foi possível obter uma etapa disponível em Prospecção. Confira seu acesso." }], isError: true };
+    const { data, error } = await supabase.from("leads").insert({ ...input, stage_id: stage.id, funnel_id: stage.funnel_id }).select().single();
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
     return {
       content: [{ type: "text", text: JSON.stringify(data) }],

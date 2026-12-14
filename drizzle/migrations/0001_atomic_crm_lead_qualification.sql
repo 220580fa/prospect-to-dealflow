@@ -1,0 +1,25 @@
+CREATE OR REPLACE FUNCTION public.qualify_crm_lead(p_lead_id uuid, p_meeting_id uuid, p_funnel_id uuid, p_stage_id uuid, p_answers jsonb) RETURNS uuid LANGUAGE plpgsql SECURITY INVOKER SET search_path = public AS $$
+DECLARE v_lead public.leads%ROWTYPE; v_meeting public.meetings%ROWTYPE; v_deal_id uuid; v_value numeric; v_probability integer; v_next_at timestamptz; v_profile uuid;
+BEGIN
+ IF auth.uid() IS NULL OR NOT public.is_crm_user() THEN RAISE EXCEPTION 'A conta conectada não tem autorização para qualificar.' USING ERRCODE='42501'; END IF;
+ SELECT * INTO v_lead FROM public.leads WHERE id=p_lead_id FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Lead não encontrado ou sem acesso.'; END IF;
+ IF v_lead.status='convertido' THEN SELECT id INTO v_deal_id FROM public.deals WHERE lead_id=p_lead_id ORDER BY created_at DESC LIMIT 1; IF v_deal_id IS NOT NULL THEN RETURN v_deal_id; END IF; RAISE EXCEPTION 'Este lead já foi convertido.'; END IF;
+ SELECT * INTO v_meeting FROM public.meetings WHERE id=p_meeting_id AND lead_id=p_lead_id FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Agende e registre a reunião deste lead antes de qualificar.'; END IF;
+ IF v_meeting.status IN ('cancelada','no_show') THEN RAISE EXCEPTION 'Registre uma reunião realizada antes de qualificar.'; END IF;
+ IF NOT EXISTS (SELECT 1 FROM public.stages s JOIN public.funnels f ON f.id=s.funnel_id WHERE s.id=p_stage_id AND f.id=p_funnel_id AND f.kind='venda' AND NOT f.archived) THEN RAISE EXCEPTION 'Selecione uma etapa disponível no Funil de Venda.'; END IF;
+ IF NULLIF(btrim(p_answers->>'problem'),'') IS NULL OR NULLIF(btrim(p_answers->>'next_action'),'') IS NULL THEN RAISE EXCEPTION 'Problema principal e próxima ação são obrigatórios.'; END IF;
+ v_value := COALESCE((p_answers->>'potential_value')::numeric,0); v_probability := COALESCE((p_answers->>'probability')::integer,40); v_next_at := NULLIF(p_answers->>'next_action_at','')::timestamptz;
+ IF v_value < 0 OR v_probability NOT BETWEEN 0 AND 100 OR v_next_at IS NULL THEN RAISE EXCEPTION 'Confira valor potencial, probabilidade e prazo da próxima ação.'; END IF;
+ SELECT id INTO v_profile FROM public.profiles WHERE auth_user_id=auth.uid() LIMIT 1;
+ INSERT INTO public.deals(lead_id,company_id,contact_id,title,funnel_id,stage_id,owner_id,value,probability,expected_close_date,status,source,created_by) VALUES(p_lead_id,v_lead.company_id,v_lead.contact_id,COALESCE(v_lead.company_name,concat_ws(' ',v_lead.first_name,v_lead.last_name)) || ' — Oportunidade',p_funnel_id,p_stage_id,v_lead.owner_id,v_value,v_probability,NULLIF(p_answers->>'expected_close_date','')::date,'aberto',v_lead.source,auth.uid()) RETURNING id INTO v_deal_id;
+ INSERT INTO public.meeting_qualifications(meeting_id,lead_id,deal_id,problem,current_situation,impacts,need_level,interest_products,is_decision_maker,other_decision_makers,decision_makers,budget_status,potential_value,timing,expected_close_date,competitors_present,competitors,interest_level,probability,discussed_points,objections,next_action,next_action_owner_id,next_action_at,created_by) VALUES(p_meeting_id,p_lead_id,v_deal_id,p_answers->>'problem',NULLIF(p_answers->>'current_situation',''),ARRAY(SELECT jsonb_array_elements_text(COALESCE(p_answers->'impacts','[]'::jsonb))),p_answers->>'need_level',ARRAY(SELECT jsonb_array_elements_text(COALESCE(p_answers->'interest_products','[]'::jsonb))),p_answers->>'is_decision_maker',NULLIF(p_answers->>'other_decision_makers',''),COALESCE(p_answers->'decision_makers','[]'::jsonb),p_answers->>'budget_status',v_value,p_answers->>'timing',NULLIF(p_answers->>'expected_close_date','')::date,p_answers->>'competitors_present',NULLIF(p_answers->>'competitors',''),p_answers->>'interest_level',v_probability,NULLIF(p_answers->>'discussed_points',''),NULLIF(p_answers->>'objections',''),p_answers->>'next_action',v_lead.owner_id,v_next_at,auth.uid());
+ UPDATE public.meetings SET status='realizada',outcome=NULLIF(p_answers->>'discussed_points',''),next_steps=p_answers->>'next_action' WHERE id=p_meeting_id;
+ INSERT INTO public.tasks(title,type,priority,status,lead_id,deal_id,owner_id,due_at,created_by) VALUES(p_answers->>'next_action','follow_up','alta','pendente',p_lead_id,v_deal_id,COALESCE(v_lead.owner_id,v_profile),v_next_at,auth.uid());
+ UPDATE public.leads SET status='convertido',potential_value=v_value,probability=v_probability,last_interaction_at=now() WHERE id=p_lead_id;
+ INSERT INTO public.activities(lead_id,deal_id,actor_id,type,title,description,created_by) VALUES(p_lead_id,v_deal_id,v_profile,'qualificacao','Qualificação pós-reunião concluída','Lead convertido em oportunidade — ' || (p_answers->>'next_action'),auth.uid());
+ RETURN v_deal_id;
+END; $$;
+REVOKE ALL ON FUNCTION public.qualify_crm_lead(uuid,uuid,uuid,uuid,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.qualify_crm_lead(uuid,uuid,uuid,uuid,jsonb) TO authenticated;

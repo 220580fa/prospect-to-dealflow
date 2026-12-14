@@ -1,9 +1,5 @@
-- [x] Adicionar histórico e registro de interações aos cards dos dois funis.
-- [ ] Validar gravação e consulta com sessão autenticada: bloqueado pela autorização recusada para a conta de teste.
-- [x] Aplicar atualização de segurança obrigatória e confirmar a prévia sem erros.
-- [x] Acrescentar e editar interações diretamente na Timeline do card aberto, reutilizando o mesmo histórico; prévia sem erros.
-- [ ] Validar inclusão e edição com dados reais na Timeline: bloqueado pela autorização recusada para a conta de teste.
-- [x] Permitir renomear etapas e acrescentar colunas no funil.
-- [x] Permitir criar funis e excluir da lista funis adicionais vazios sem perder registros ou interromper integrações.
-- [x] Validar regras de gerenciamento de funis: cinco testes aprovados e prévia sem erros.
-- [x] Validar criação de funis de Prospecção e Venda, inclusão da primeira etapa e exclusão dos funis de teste com a sessão do administrador.
+- [ ] Corrigir validação e retorno de erros compartilhados de criação e edição, sem liberar contas não autorizadas.
+- [ ] Corrigir formulários de cards, tarefas, reuniões, histórico e perda; preservar o funil nas edições e renovar formulários a cada abertura.
+- [ ] Corrigir qualificação com gravação atômica e dados compatíveis com os campos existentes.
+- [ ] Validar criação e edição no navegador, regras com testes e remover apenas registros temporários criados nesta revisão.
+- [ ] Confirmar qual das duas contas de Fabiano apresenta falha de permissão; aguarda resposta.

@@ -202,11 +202,12 @@ async function maybeCreateTask(
   ctx: Awaited<ReturnType<typeof buildContext>>,
   result: { nextAction: Record<string, unknown> | null },
 ) {
-  if (mode !== "execute_next_action" || !ctx.lead?.id) return;
+  if (mode !== "execute_next_action") return;
+  if (!ctx.lead?.id) throw new Error("Vincule a conversa a um lead antes de criar a próxima ação.");
   const action = result.nextAction ?? {};
   const title = cleanText(action["title"] ?? action["label"], "Próxima ação sugerida pela Naia");
   const due = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-  await db.from("tasks").insert({
+  const { error } = await db.from("tasks").insert({
     title,
     lead_id: ctx.lead.id,
     company_id: ctx.lead.company_id ?? null,
@@ -214,8 +215,9 @@ async function maybeCreateTask(
     type: cleanText(action["type"], "follow_up"),
     description: `Criada pela Naia/Davi a partir da ação ${actionId}.`,
     due_at: due,
-    priority: cleanText(action["priority"], "media"),
+    priority: ["baixa", "media", "alta", "urgente"].includes(String(action["priority"])) ? action["priority"] : "media",
   });
+  if (error) throw new Error("Não foi possível criar a tarefa sugerida. Confira os dados e tente novamente.");
 }
 
 export async function requestNaiaAction(input: AgentRequest): Promise<AgentResult> {
@@ -262,22 +264,32 @@ export async function requestNaiaAction(input: AgentRequest): Promise<AgentResul
       actor_id: actorId,
       agent,
       mode: input.mode,
-      status: input.mode === "execute_next_action" ? "executed" : "suggested",
+      status: "suggested",
       summary: normalized.summary,
       suggested_message: normalized.suggestedMessage,
       next_action: normalized.nextAction ?? {},
       request_payload: requestPayload,
       response_payload: responsePayload ?? {},
-      executed_at: input.mode === "execute_next_action" ? new Date().toISOString() : null,
+      executed_at: null,
     })
     .select()
     .single();
 
   if (error) throw new Error(error.message);
-  await maybeCreateTask(data.id, input.mode, ctx, { nextAction: normalized.nextAction });
+  try {
+    await maybeCreateTask(data.id, input.mode, ctx, { nextAction: normalized.nextAction });
+  } catch (taskError) {
+    const { error: statusError } = await db.from("ai_actions").update({ status: "failed", error_message: taskError instanceof Error ? taskError.message : "Falha ao criar tarefa" }).eq("id", data.id);
+    if (statusError) console.error("[agent] não foi possível registrar a falha da tarefa", statusError.code);
+    throw taskError;
+  }
+  if (input.mode === "execute_next_action") {
+    const { error: statusError } = await db.from("ai_actions").update({ status: "executed", executed_at: new Date().toISOString() }).eq("id", data.id);
+    if (statusError) console.error("[agent] tarefa criada, mas não foi possível registrar status", statusError.code);
+  }
 
   if (ctx.lead?.id) {
-    await db.from("activities").insert({
+    const { error: activityError } = await db.from("activities").insert({
       lead_id: ctx.lead.id,
       actor_id: actorId,
       type: "ia_naia",
@@ -289,6 +301,7 @@ export async function requestNaiaAction(input: AgentRequest): Promise<AgentResul
       description: normalized.summary,
       metadata: { ai_action_id: data.id, mode: input.mode, used_fallback: usedFallback },
     });
+    if (activityError) console.error("[agent] ação salva, mas histórico não registrado", activityError.code);
   }
 
   return {

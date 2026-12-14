@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useLeads, useMeetings, useProfiles, updateRow } from "@/lib/crm-data";
+import { crmSaveError } from "@/lib/crm-write";
 import { dateTime, leadName } from "@/lib/crm";
 
 export const Route = createFileRoute("/_authenticated/agenda")({
@@ -26,9 +27,11 @@ function AgendaPage() {
   const { data: profiles = [] } = useProfiles();
 
   const setStatus = async (id: string, status: string) => {
-    await updateRow("meetings", id, { status });
-    toast.success("Reunião atualizada.");
-    qc.invalidateQueries({ queryKey: ["meetings"] });
+    try {
+      await updateRow("meetings", id, { status });
+      toast.success("Reunião atualizada.");
+      qc.invalidateQueries({ queryKey: ["meetings"] });
+    } catch (error) { toast.error(crmSaveError(error)); }
   };
 
   const upcoming = meetings.filter((m) => m["status"] === "agendada");

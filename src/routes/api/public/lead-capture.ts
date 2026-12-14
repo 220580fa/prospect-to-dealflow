@@ -105,24 +105,20 @@ export const Route = createFileRoute("/api/public/lead-capture")({
         const wantsHtml = accept.includes("text/html");
 
         let raw: Record<string, unknown> = {};
-        const body = await request.text().catch(() => "");
-        if (body) {
+        if ((request.headers.get("content-type") ?? "").includes("multipart/form-data")) {
           try {
-            const parsedJson = JSON.parse(body);
-            if (parsedJson && typeof parsedJson === "object") raw = parsedJson as Record<string, unknown>;
+            raw = Object.fromEntries((await request.formData()).entries());
           } catch {
-            const params = new URLSearchParams(body);
-            if ([...params.keys()].length > 0) {
-              raw = Object.fromEntries(params.entries());
-            } else {
-              // multipart/form-data
-              const boundary = (request.headers.get("content-type") ?? "").split("boundary=")[1];
-              if (boundary) {
-                for (const part of body.split(`--${boundary}`)) {
-                  const m = part.match(/name="([^"]+)"\r?\n\r?\n([\s\S]*?)\r?\n?$/);
-                  if (m && m[1]) raw[m[1]] = (m[2] ?? "").trim();
-                }
-              }
+            return json({ error: "Não foi possível ler os dados do formulário." }, 400);
+          }
+        } else {
+          const body = await request.text().catch(() => "");
+          if (body) {
+            try {
+              const parsedJson = JSON.parse(body);
+              if (parsedJson && typeof parsedJson === "object") raw = parsedJson as Record<string, unknown>;
+            } catch {
+              raw = Object.fromEntries(new URLSearchParams(body).entries());
             }
           }
         }
@@ -189,13 +185,15 @@ export const Route = createFileRoute("/api/public/lead-capture")({
 
         if (error) return json({ error: error.message }, 500);
 
-        await db.from("activities").insert({
+        const { error: activityError } = await db.from("activities").insert({
           lead_id: lead.id,
           type: "nota",
           title: "Formulário recebido do site glodeu.com.br",
           description: notes,
           occurred_at: new Date().toISOString(),
         });
+
+        if (activityError) console.error("[lead-capture] lead salvo, mas histórico não registrado", activityError.code);
 
         if (wantsHtml) {
           const back = request.headers.get("referer");

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useId, cloneElement, isValidElement, type ReactElement, type ComponentProps } from "react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -30,12 +30,18 @@ import {
   TIMINGS,
   leadName,
 } from "@/lib/crm";
-import { insertRow, logActivity, updateRow, type Row } from "@/lib/crm-data";
+import { insertRow, logActivity, updateRow, qualifyLead, type Row } from "@/lib/crm-data";
 import { scheduleGoogleMeeting } from "@/lib/calendar.functions";
+
+import { crmSaveError, nonNegativeNumber, requiredDate, resolveLeadStage, qualificationPayload } from "@/lib/crm-write";
 
 /* ---------------- Lead ---------------- */
 
-export function LeadDialog({
+export function LeadDialog(props: ComponentProps<typeof LeadDialogForm>) {
+  return props.open ? <LeadDialogForm {...props} /> : null;
+}
+
+function LeadDialogForm({
   open,
   onOpenChange,
   lead,
@@ -79,14 +85,16 @@ export function LeadDialog({
   );
 
   const save = async () => {
-    if (!form["first_name"]) {
+    if (!String(form["first_name"] ?? "").trim()) {
       toast.error("Informe o nome do lead.");
       return;
     }
+    if (saving) return;
     setSaving(true);
     try {
+      const placement = resolveLeadStage(stages, form["stage_id"] ?? defaults?.["stage_id"], form["funnel_id"] ?? defaults?.["funnel_id"]);
       const payload = {
-        first_name: form["first_name"],
+        first_name: String(form["first_name"]).trim(),
         last_name: form["last_name"] || null,
         email: form["email"] || null,
         phone: form["phone"] || null,
@@ -94,11 +102,10 @@ export function LeadDialog({
         job_title: form["job_title"] || null,
         source: form["source"] || null,
         temperature: form["temperature"] || "morno",
-        potential_value: Number(form["potential_value"] ?? 0),
+        potential_value: nonNegativeNumber(form["potential_value"], "Valor potencial"),
         notes: form["notes"] || null,
         owner_id: form["owner_id"] ?? profiles[0]?.["id"] ?? null,
-        funnel_id: form["funnel_id"] ?? defaults?.["funnel_id"],
-        stage_id: form["stage_id"] ?? stages[0]?.["id"],
+        ...placement,
       };
       if (lead?.["id"]) {
         await updateRow("leads", lead["id"], payload);
@@ -115,7 +122,7 @@ export function LeadDialog({
       onSaved();
       onOpenChange(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Erro ao salvar lead.");
+      toast.error(crmSaveError(e, "Erro ao salvar lead."));
     } finally {
       setSaving(false);
     }
@@ -205,7 +212,11 @@ export function LeadDialog({
 
 /* ---------------- Task ---------------- */
 
-export function TaskDialog({
+export function TaskDialog(props: ComponentProps<typeof TaskDialogForm>) {
+  return props.open ? <TaskDialogForm {...props} /> : null;
+}
+
+function TaskDialogForm({
   open,
   onOpenChange,
   task,
@@ -231,30 +242,33 @@ export function TaskDialog({
     ...(task ?? {}),
   }));
   const set = (k: string, v: unknown) => setForm((f) => ({ ...f, [k]: v }));
+  const [saving, setSaving] = useState(false);
 
   const save = async () => {
-    if (!form["title"]) {
+    if (saving) return;
+    if (!String(form["title"] ?? "").trim()) {
       toast.error("Informe o título da tarefa.");
       return;
     }
+    setSaving(true);
+    try {
     const payload = {
-      title: form["title"],
+      title: String(form["title"]).trim(),
       type: form["type"],
       priority: form["priority"],
       description: form["description"] || null,
       lead_id: form["lead_id"] || null,
       owner_id: form["owner_id"] ?? profiles[0]?.["id"] ?? null,
-      due_at: new Date(form["due_at"]).toISOString(),
+      due_at: requiredDate(form["due_at"], "o vencimento da tarefa"),
     };
-    try {
       if (task?.["id"]) await updateRow("tasks", task["id"], payload);
       else await insertRow("tasks", { ...payload, status: "pendente" });
       toast.success("Tarefa salva.");
       onSaved();
       onOpenChange(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Erro ao salvar tarefa.");
-    }
+      toast.error(crmSaveError(e, "Erro ao salvar tarefa."));
+    } finally { setSaving(false); }
   };
 
   return (
@@ -305,7 +319,7 @@ export function TaskDialog({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button onClick={save}>Salvar</Button>
+          <Button onClick={save} disabled={saving}>{saving ? "Salvando..." : "Salvar"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -314,7 +328,11 @@ export function TaskDialog({
 
 /* ---------------- Meeting ---------------- */
 
-export function MeetingDialog({
+export function MeetingDialog(props: ComponentProps<typeof MeetingDialogForm>) {
+  return props.open ? <MeetingDialogForm {...props} /> : null;
+}
+
+function MeetingDialogForm({
   open,
   onOpenChange,
   lead,
@@ -342,10 +360,10 @@ export function MeetingDialog({
   const email = (guestEmail || (lead?.["email"] as string) || "").trim();
 
   const save = async () => {
-    if (!lead) return;
+    if (!lead || saving) return;
     setSaving(true);
     try {
-      const startISO = new Date(form["scheduled_at"]).toISOString();
+      const startISO = requiredDate(form["scheduled_at"], "a data da reunião");
       let meetingUrl: string | null = form["meeting_url"] || null;
 
       if (useGoogle) {
@@ -390,7 +408,7 @@ export function MeetingDialog({
       onSaved();
       onOpenChange(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Erro ao agendar reunião.");
+      toast.error(crmSaveError(e, "Erro ao agendar reunião."));
     } finally {
       setSaving(false);
     }
@@ -462,7 +480,11 @@ export function MeetingDialog({
 
 /* ---------------- Qualification (SQL -> Venda) ---------------- */
 
-export function QualificationDialog({
+export function QualificationDialog(props: ComponentProps<typeof QualificationDialogForm>) {
+  return props.open ? <QualificationDialogForm {...props} /> : null;
+}
+
+function QualificationDialogForm({
   open,
   onOpenChange,
   lead,
@@ -513,95 +535,28 @@ export function QualificationDialog({
     );
 
   const submit = async () => {
-    if (!lead) return;
+    if (!lead || saving) return;
     if (!form["problem"] || !form["next_action"]) {
       toast.error("Problema principal e próxima ação são obrigatórios.");
       return;
     }
     setSaving(true);
     try {
-      const value = Number(form["potential_value"] ?? 0);
-      const deal = await insertRow("deals", {
-        lead_id: lead["id"],
-        company_id: lead["company_id"] ?? null,
-        contact_id: lead["contact_id"] ?? null,
-        title: `${lead["company_name"] ?? leadName(lead)} — Oportunidade`,
-        funnel_id: salesFunnelId,
-        stage_id: salesStageId,
-        owner_id: lead["owner_id"],
-        value,
-        probability: Number(form["probability"] ?? 40),
-        expected_close_date: form["expected_close_date"] || null,
-        status: "aberto",
-        source: lead["source"] ?? null,
-        stage_entered_at: new Date().toISOString(),
-      });
-
-      await insertRow("meeting_qualifications", {
-        meeting_id: meeting?.["id"] ?? null,
-        lead_id: lead["id"],
-        deal_id: deal["id"],
-        problem: form["problem"],
-        current_situation: form["current_situation"] || null,
-        impacts: form["impacts"],
-        need_level: Number(form["need_level"]),
-        interest_products: form["interest_products"] || null,
-        is_decision_maker: form["is_decision_maker"],
-        decision_makers: form["decision_makers"] || null,
-        budget_status: form["budget_status"],
-        potential_value: value,
-        timing: form["timing"],
-        expected_close_date: form["expected_close_date"] || null,
-        competitors_present: form["competitors_present"],
-        competitors: form["competitors"] || null,
-        interest_level: Number(form["interest_level"]),
-        probability: Number(form["probability"]),
-        discussed_points: form["discussed_points"] || null,
-        objections: form["objections"] || null,
-        next_action: form["next_action"],
-        next_action_owner_id: lead["owner_id"],
-        next_action_at: new Date(form["next_action_at"]).toISOString(),
-      });
-
-      if (meeting?.["id"]) {
-        await updateRow("meetings", meeting["id"], {
-          status: "realizada",
-          outcome: form["discussed_points"] || null,
-          next_steps: form["next_action"],
-        });
-      }
-
-      await insertRow("tasks", {
-        title: form["next_action"],
-        type: "follow_up",
-        priority: "alta",
-        status: "pendente",
-        lead_id: lead["id"],
-        deal_id: deal["id"],
-        owner_id: lead["owner_id"] ?? profiles[0]?.["id"] ?? null,
-        due_at: new Date(form["next_action_at"]).toISOString(),
-      });
-
-      await updateRow("leads", lead["id"], {
-        status: "convertido",
-        potential_value: value,
-        probability: Number(form["probability"]),
-        last_interaction_at: new Date().toISOString(),
-      });
-
-      await logActivity({
-        lead_id: lead["id"],
-        deal_id: deal["id"],
-        type: "qualificacao",
-        title: "Qualificação pós-reunião concluída",
-        description: `Lead convertido em oportunidade — ${form["next_action"]}`,
+      if (!meeting?.["id"]) throw new Error("Agende e registre a reunião deste lead antes de qualificar.");
+      if (!salesStageId) throw new Error("Crie uma etapa no Funil de Venda antes de converter o lead.");
+      await qualifyLead({
+        p_lead_id: lead["id"],
+        p_meeting_id: meeting["id"],
+        p_funnel_id: salesFunnelId,
+        p_stage_id: salesStageId,
+        p_answers: qualificationPayload(form),
       });
 
       toast.success("Lead qualificado e movido para o Funil de Venda.");
       onDone();
       onOpenChange(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Erro ao qualificar lead.");
+      toast.error(crmSaveError(e, "Erro ao qualificar lead."));
     } finally {
       setSaving(false);
     }
@@ -793,7 +748,11 @@ export function QualificationDialog({
 
 /* ---------------- Loss ---------------- */
 
-export function LossDialog({
+export function LossDialog(props: ComponentProps<typeof LossDialogForm>) {
+  return props.open ? <LossDialogForm {...props} /> : null;
+}
+
+function LossDialogForm({
   open,
   onOpenChange,
   table,
@@ -810,12 +769,16 @@ export function LossDialog({
 }) {
   const [reason, setReason] = useState<string | undefined>();
   const [notes, setNotes] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const save = async () => {
+    if (saving) return;
     if (!rowId || !reason) {
       toast.error("Selecione o motivo da perda.");
       return;
     }
+    setSaving(true);
+    try {
     await updateRow(table, rowId, {
       status: "perdido",
       loss_reason_id: reason,
@@ -831,6 +794,8 @@ export function LossDialog({
     toast.success("Registro marcado como perdido.");
     onDone();
     onOpenChange(false);
+    } catch (error) { toast.error(crmSaveError(error)); }
+    finally { setSaving(false); }
   };
 
   return (
@@ -854,7 +819,7 @@ export function LossDialog({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button variant="destructive" onClick={save}>
+          <Button variant="destructive" onClick={save} disabled={saving}>
             Confirmar perda
           </Button>
         </DialogFooter>
@@ -866,10 +831,11 @@ export function LossDialog({
 /* ---------------- primitives ---------------- */
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  const id = useId();
   return (
     <div className="space-y-2">
-      <Label className="label-mono">{label}</Label>
-      {children}
+      <Label className="label-mono" htmlFor={id}>{label}</Label>
+      {isValidElement(children) ? cloneElement(children as ReactElement<{ id?: string }>, { id }) : children}
     </div>
   );
 }
@@ -884,11 +850,13 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export function Pick({
+  id,
   value,
   onChange,
   options,
   placeholder = "Selecionar",
 }: {
+  id?: string;
   value?: string | null | undefined;
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
@@ -896,7 +864,7 @@ export function Pick({
 }) {
   return (
     <Select {...(value ? { value } : {})} onValueChange={onChange}>
-      <SelectTrigger>
+      <SelectTrigger id={id}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

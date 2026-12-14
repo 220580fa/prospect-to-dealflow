@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, Pick } from "@/components/crm/dialogs";
+import { crmSaveError } from "@/lib/crm-write";
 import { useProfiles, insertRow, updateRow, type Row } from "@/lib/crm-data";
 import { useQuickReplies, useWhatsAppConnections } from "@/lib/whatsapp-data";
 import { CONNECTION_STATUS_LABEL, TEMPLATE_VARIABLES, formatPhone } from "@/lib/whatsapp/shared";
@@ -577,20 +578,27 @@ function QuickReplies() {
   const { data: replies = [] } = useQuickReplies();
   const [form, setForm] = useState({ shortcut: "", title: "", body: "" });
   const refresh = () => qc.invalidateQueries({ queryKey: ["whatsapp_quick_replies"] });
+  const [saving, setSaving] = useState(false);
 
   const add = async () => {
+    if (saving) return;
+    if (!form.shortcut.trim().replace(/^\//, "") || !form.title.trim() || !form.body.trim()) {
+      toast.error("Preencha atalho, título e mensagem.");
+      return;
+    }
+    setSaving(true);
     try {
       await insertRow("whatsapp_quick_replies", {
-        shortcut: form.shortcut.startsWith("/") ? form.shortcut : `/${form.shortcut}`,
-        title: form.title,
-        body: form.body,
+        shortcut: form.shortcut.trim().startsWith("/") ? form.shortcut.trim() : `/${form.shortcut.trim()}`,
+        title: form.title.trim(),
+        body: form.body.trim(),
       });
       setForm({ shortcut: "", title: "", body: "" });
       toast.success("Resposta rápida criada.");
       refresh();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível salvar.");
-    }
+      toast.error(crmSaveError(e, "Não foi possível salvar."));
+    } finally { setSaving(false); }
   };
 
   return (
@@ -615,8 +623,10 @@ function QuickReplies() {
               size="sm"
               variant="ghost"
               onClick={async () => {
-                await updateRow("whatsapp_quick_replies", r["id"], { active: false });
-                refresh();
+                try {
+                  await updateRow("whatsapp_quick_replies", r["id"], { active: false });
+                  refresh();
+                } catch (error) { toast.error(crmSaveError(error)); }
               }}
             >
               <Trash2 className="h-4 w-4" />
@@ -651,7 +661,7 @@ function QuickReplies() {
           </Field>
         </div>
       </div>
-      <Button onClick={add} disabled={!form.shortcut || !form.title || !form.body}>
+      <Button onClick={add} disabled={saving || !form.shortcut || !form.title || !form.body}>
         <Plus className="mr-2 h-4 w-4" /> Adicionar resposta rápida
       </Button>
     </section>

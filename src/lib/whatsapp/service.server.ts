@@ -58,10 +58,11 @@ export async function getCredentials(
 }
 
 async function setStatus(connectionId: string, patch: Record<string, unknown>) {
-  await db
+  const { error } = await db
     .from("whatsapp_connections")
     .update({ ...patch, last_status_at: new Date().toISOString() })
     .eq("id", connectionId);
+  if (error) throw new Error("Não foi possível salvar o status da conexão.");
 }
 
 // ---------- instância / conexão ----------
@@ -121,7 +122,8 @@ export async function deleteConnection(connectionId: string) {
   } catch (e) {
     console.error("[whatsapp] falha ao remover instância remota", e);
   }
-  await db.from("whatsapp_connections").delete().eq("id", connectionId);
+  const { error } = await db.from("whatsapp_connections").delete().eq("id", connectionId);
+  if (error) throw new Error("Não foi possível excluir a conexão.");
 }
 
 // ---------- leads / conversas ----------
@@ -131,11 +133,12 @@ export async function findLeadByPhone(phone: string) {
   if (!variants.length) return null;
   const digitsOnly = variants.map((v) => v.replace(/\D/g, ""));
   const tails = digitsOnly.map((v) => v.slice(-8)).filter(Boolean);
-  const { data } = await db
+  const { data, error } = await db
     .from("leads")
     .select("id, first_name, last_name, phone, whatsapp, owner_id, company_name")
     .or(tails.map((t) => `phone.ilike.%${t}%,whatsapp.ilike.%${t}%`).join(","))
     .limit(20);
+  if (error) throw new Error("Não foi possível consultar o lead pelo telefone.");
   if (!data?.length) return null;
   const match = data.find((l: any) =>
     [l.phone, l.whatsapp].some((p: string | null) => {
@@ -173,7 +176,7 @@ export async function createLeadFromWhatsApp(
     .select()
     .single();
   if (error) throw new Error(error.message);
-  await db.from("activities").insert({
+  const { error: activityError } = await db.from("activities").insert({
     lead_id: data.id,
     type: "whatsapp",
     channel: "whatsapp",
@@ -181,6 +184,7 @@ export async function createLeadFromWhatsApp(
     description: `Primeira mensagem recebida na conexão ${connection["name"]}.`,
     occurred_at: new Date().toISOString(),
   });
+  if (activityError) console.error("[whatsapp] lead salvo, mas histórico não registrado", activityError.code);
   return data;
 }
 
@@ -191,12 +195,13 @@ export async function createConversation(params: {
   contactName?: string | null | undefined;
   assignedUserId?: string | null | undefined;
 }) {
-  const { data: existing } = await db
+  const { data: existing, error: lookupError } = await db
     .from("whatsapp_conversations")
     .select("*")
     .eq("connection_id", params.connectionId)
     .eq("phone", params.phone)
     .maybeSingle();
+  if (lookupError) throw new Error("Não foi possível consultar a conversa.");
   if (existing) {
     const patch: Record<string, unknown> = {};
     if (params.leadId && !existing.lead_id) patch["lead_id"] = params.leadId;
@@ -204,13 +209,14 @@ export async function createConversation(params: {
     if (params.assignedUserId && !existing.assigned_user_id)
       patch["assigned_user_id"] = params.assignedUserId;
     if (Object.keys(patch).length) {
-      const { data: upd } = await db
+      const { data: upd, error: updateError } = await db
         .from("whatsapp_conversations")
         .update(patch)
         .eq("id", existing.id)
         .select()
         .single();
-      return upd ?? existing;
+      if (updateError) throw new Error("Não foi possível atualizar o vínculo da conversa.");
+      return upd;
     }
     return existing;
   }
@@ -259,12 +265,13 @@ export async function saveMessage(msg: Record<string, any>) {
   const when = msg["received_at"] ?? msg["sent_at"] ?? new Date().toISOString();
   const preview = (msg["body"] ?? `[${msg["message_type"]}]`).slice(0, 120);
   const inbound = msg["direction"] === "inbound";
-  const { data: conv } = await db
+  const { data: conv, error: readError } = await db
     .from("whatsapp_conversations")
     .select("unread_count")
     .eq("id", msg["conversation_id"])
     .maybeSingle();
-  await db
+  if (readError) console.error("[whatsapp] mensagem salva, mas leitura da conversa falhou", readError.code);
+  const { error: conversationError } = await db
     .from("whatsapp_conversations")
     .update({
       last_message_at: when,
@@ -273,10 +280,12 @@ export async function saveMessage(msg: Record<string, any>) {
       status: "aberta",
     })
     .eq("id", msg["conversation_id"]);
+  if (conversationError) console.error("[whatsapp] mensagem salva, mas resumo da conversa não atualizado", conversationError.code);
 
   if (msg["lead_id"]) {
-    await db.from("leads").update({ last_interaction_at: when }).eq("id", msg["lead_id"]);
-    await db.from("activities").insert({
+    const { error: leadError } = await db.from("leads").update({ last_interaction_at: when }).eq("id", msg["lead_id"]);
+    if (leadError) console.error("[whatsapp] mensagem salva, mas data do lead não atualizada", leadError.code);
+    const { error: activityError } = await db.from("activities").insert({
       lead_id: msg["lead_id"],
       type: inbound ? "whatsapp_recebido" : "whatsapp_enviado",
       channel: "whatsapp",
@@ -285,6 +294,7 @@ export async function saveMessage(msg: Record<string, any>) {
       occurred_at: when,
       ...(msg["user_id"] ? { actor_id: msg["user_id"] } : {}),
     });
+    if (activityError) console.error("[whatsapp] mensagem salva, mas histórico não registrado", activityError.code);
   }
   return data;
 }
@@ -635,6 +645,7 @@ export async function createConnection(input: {
   responsibleUserId?: string | null | undefined;
   autoCreateLead?: boolean | undefined;
 }) {
+  const baseUrl = normalizeEvolutionBaseUrl(input.baseUrl);
   const { data, error } = await db
     .from("whatsapp_connections")
     .insert({
@@ -650,11 +661,12 @@ export async function createConnection(input: {
   if (error) throw new Error(error.message);
   const { error: secretError } = await db.from("whatsapp_connection_secrets").insert({
     connection_id: data.id,
-    base_url: normalizeEvolutionBaseUrl(input.baseUrl),
+    base_url: baseUrl,
     api_key: input.apiKey,
   });
   if (secretError) {
-    await db.from("whatsapp_connections").delete().eq("id", data.id);
+    const { error: cleanupError } = await db.from("whatsapp_connections").delete().eq("id", data.id);
+    if (cleanupError) console.error("[whatsapp] não foi possível remover conexão incompleta", cleanupError.code);
     throw new Error(secretError.message);
   }
   return data;

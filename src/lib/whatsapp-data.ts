@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { updateRow } from "@/lib/crm-data";
 import type { Row } from "@/lib/crm-data";
 
 const db = supabase as any;
@@ -99,5 +100,5 @@ export function useWhatsAppRealtime() {
 
 
 export async function markConversationRead(conversationId: string) {
-  await db.from("whatsapp_conversations").update({ unread_count: 0 }).eq("id", conversationId);
+  await updateRow("whatsapp_conversations", conversationId, { unread_count: 0 });
 }

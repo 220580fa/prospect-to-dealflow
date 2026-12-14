@@ -1705,6 +1705,16 @@ export type Database = {
         Returns: boolean
       }
       is_crm_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      qualify_crm_lead: {
+        Args: {
+          p_answers: Json
+          p_funnel_id: string
+          p_lead_id: string
+          p_meeting_id: string
+          p_stage_id: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "administrador" | "gestor" | "vendedor"

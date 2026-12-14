@@ -14,6 +14,7 @@ import {
 import { formatPhone } from "@/lib/whatsapp/shared";
 import { useCurrentProfile, useLeads, useProfiles, useStages, updateRow, logActivity } from "@/lib/crm-data";
 import { dateTime, leadName } from "@/lib/crm";
+import { crmSaveError } from "@/lib/crm-write";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/whatsapp/")({
@@ -56,6 +57,7 @@ function WhatsAppInbox() {
 
   const changeStage = async (stageId: string) => {
     if (!lead) return;
+    try {
     await updateRow("leads", lead["id"], {
       stage_id: stageId,
       stage_entered_at: new Date().toISOString(),
@@ -68,6 +70,7 @@ function WhatsAppInbox() {
     toast.success("Etapa atualizada.");
     qc.invalidateQueries({ queryKey: ["leads"] });
     qc.invalidateQueries({ queryKey: ["activities"] });
+    } catch (error) { toast.error(crmSaveError(error)); }
   };
 
   return (

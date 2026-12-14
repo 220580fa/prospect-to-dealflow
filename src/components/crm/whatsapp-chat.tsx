@@ -27,6 +27,7 @@ import {
 } from "@/lib/whatsapp-data";
 import { formatPhone, normalizePhone, renderTemplate } from "@/lib/whatsapp/shared";
 import { leadName } from "@/lib/crm";
+import { crmSaveError } from "@/lib/crm-write";
 import { cn } from "@/lib/utils";
 import type { Row } from "@/lib/crm-data";
 
@@ -93,7 +94,7 @@ export function WhatsAppChat({
     if (currentConversationId && currentUnreadCount > 0) {
       markConversationRead(currentConversationId).then(() =>
         qc.invalidateQueries({ queryKey: ["whatsapp_conversations"] }),
-      );
+      ).catch((error) => toast.error(crmSaveError(error, "Não foi possível marcar a conversa como lida.")));
     }
   }, [currentConversationId, currentUnreadCount, qc]);
 

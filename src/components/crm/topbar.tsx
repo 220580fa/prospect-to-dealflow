@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, LogOut, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +19,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 export function Topbar({ title }: { title: string }) {
   const [term, setTerm] = useState("");
   const navigate = useNavigate();
+  const qc = useQueryClient();
+  const { data: user } = useQuery({ queryKey: ["current-user"], queryFn: async () => (await supabase.auth.getUser()).data.user });
   const { data: leads = [] } = useLeads();
   const { data: companies = [] } = useCompanies();
   const { data: deals = [] } = useDeals();
@@ -97,13 +100,16 @@ export function Topbar({ title }: { title: string }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuLabel className="max-w-[220px] truncate">
-            {profile?.["name"] ?? "Usuário"}
+            {profile?.["name"] ?? user?.user_metadata["full_name"] ?? user?.email ?? "Usuário"}
           </DropdownMenuLabel>
+          {user?.email && <DropdownMenuLabel className="max-w-[280px] break-all text-xs font-normal text-muted-foreground">{user.email}</DropdownMenuLabel>}
           <DropdownMenuSeparator />
           <DropdownMenuItem
             onClick={async () => {
+              await qc.cancelQueries();
+              qc.clear();
               await supabase.auth.signOut();
-              navigate({ to: "/auth" });
+              navigate({ to: "/auth", replace: true });
             }}
           >
             <LogOut className="mr-2 h-4 w-4" /> Sair

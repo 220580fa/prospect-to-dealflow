@@ -23,6 +23,7 @@ import {
   TaskDialog,
 } from "@/components/crm/dialogs";
 import { WhatsAppChat } from "@/components/crm/whatsapp-chat";
+import { crmSaveError } from "@/lib/crm-write";
 import { InteractionHistory } from "@/components/crm/card-history";
 import {
   useCurrentProfile,
@@ -93,15 +94,17 @@ function LeadDetail() {
   const leadTasks = tasks.filter((t) => t["lead_id"] === leadId);
   const leadMeetings = meetings.filter((m) => m["lead_id"] === leadId);
   const leadDeals = deals.filter((d) => d["lead_id"] === leadId);
-  const prospectStages = stages.filter((s) => s["funnel_id"] === PROSPECT_FUNNEL_ID);
+  const prospectStages = stages.filter((s) => s["funnel_id"] === lead["funnel_id"]);
   const firstSalesStage = stages
     .filter((s) => s["funnel_id"] === SALES_FUNNEL_ID)
     .sort((a, b) => a["position"] - b["position"])[0];
 
   const completeTask = async (id: string) => {
-    await updateRow("tasks", id, { status: "concluida", completed_at: new Date().toISOString() });
-    toast.success("Tarefa concluída.");
-    refresh();
+    try {
+      await updateRow("tasks", id, { status: "concluida", completed_at: new Date().toISOString() });
+      toast.success("Tarefa concluída.");
+      refresh();
+    } catch (error) { toast.error(crmSaveError(error)); }
   };
 
   return (

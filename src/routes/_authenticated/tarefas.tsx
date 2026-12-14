@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Pick, TaskDialog } from "@/components/crm/dialogs";
 import { useLeads, useProfiles, useTasks, updateRow } from "@/lib/crm-data";
+import { crmSaveError } from "@/lib/crm-write";
 import { dateTime, leadName } from "@/lib/crm";
 import { cn } from "@/lib/utils";
 
@@ -45,9 +46,11 @@ function TarefasPage() {
   }, [tasks, owner]);
 
   const complete = async (id: string) => {
-    await updateRow("tasks", id, { status: "concluida", completed_at: new Date().toISOString() });
-    toast.success("Tarefa concluída.");
-    qc.invalidateQueries({ queryKey: ["tasks"] });
+    try {
+      await updateRow("tasks", id, { status: "concluida", completed_at: new Date().toISOString() });
+      toast.success("Tarefa concluída.");
+      qc.invalidateQueries({ queryKey: ["tasks"] });
+    } catch (error) { toast.error(crmSaveError(error)); }
   };
 
   const Section = ({ title, items, tone }: { title: string; items: any[]; tone?: string }) => (

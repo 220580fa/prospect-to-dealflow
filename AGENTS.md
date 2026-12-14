@@ -12,3 +12,6 @@
 - Funnel card histories and the lead Timeline share InteractionHistory backed by activities, scoped by lead_id for prospects and deal_id for sales; edits update only interaction content so the original record associations and occurrence date stay intact.
 - Funnel management uses existing funnels/stages through RLS-aware browser CRUD and funnel.kind for board selection; removing an empty custom funnel archives it to retain references, while integration funnels remain protected.
 - Identify built-in qualification and won stages by stable IDs rather than editable names so renaming columns preserves their workflow behavior.
+- CRM writes share validation and PostgREST error normalization in crm-write.ts so creation, editing and status updates report failures consistently without bypassing RLS.
+- Multi-record lead qualification uses the SECURITY INVOKER qualify_crm_lead transaction so questionnaire, opportunity, task and conversion commit together, preserving existing access policies.
+- Reopenable CRM dialogs mount their form only while open so new records and edits use fresh persisted values; lead edits resolve stages within the lead's own funnel.

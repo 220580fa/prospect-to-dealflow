@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FOLLOWUP_CHANNELS, FOLLOWUP_RESULTS, dateTime } from "@/lib/crm";
+import { crmSaveError } from "@/lib/crm-write";
 import { insertRow, updateRow, useActivities, useCurrentProfile, type Row } from "@/lib/crm-data";
 
 export type HistoryTarget = { title: string; leadId?: string; dealId?: string };
@@ -83,8 +84,8 @@ export function InteractionHistory({ target }: { target: HistoryTarget }) {
       await qc.invalidateQueries({ queryKey: ["activities"] });
       toast.success(editingId ? "Interação atualizada." : "Interação registrada.");
       resetForm();
-    } catch {
-      toast.error("Não foi possível salvar a interação. Tente novamente.");
+    } catch (error) {
+      toast.error(crmSaveError(error, "Não foi possível salvar a interação. Tente novamente."));
     } finally {
       setSaving(false);
     }
