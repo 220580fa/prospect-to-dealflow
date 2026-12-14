@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { insertRow, updateRow, type Row } from "@/lib/crm-data";
-import { canRemoveFunnel, nextPosition } from "@/lib/funnel-management";
+import { canRemoveFunnel, funnelSaveError, nextPosition } from "@/lib/funnel-management";
 
 export function StageDialog({ funnelId, stages, stage, onClose, onSaved }: {
   funnelId: string; stages: Row[]; stage: Row | null; onClose: () => void; onSaved: () => void;
@@ -25,8 +25,8 @@ export function StageDialog({ funnelId, stages, stage, onClose, onSaved }: {
       onSaved();
       onClose();
       toast.success(stage ? "Etapa renomeada." : "Etapa criada.");
-    } catch {
-      toast.error("Não foi possível salvar a etapa. Verifique seu acesso e tente novamente.");
+    } catch (error) {
+      toast.error(funnelSaveError(error, "etapa"));
     } finally { setSaving(false); }
   };
   return <Dialog open onOpenChange={(open) => !saving && !open && onClose()}>
@@ -53,7 +53,7 @@ export function NewFunnelDialog({ funnels, onClose, onSaved }: { funnels: Row[];
       onSaved(String(created["id"]));
       onClose();
       toast.success("Funil criado.");
-    } catch { toast.error("Não foi possível criar o funil. Verifique seu acesso e tente novamente."); }
+    } catch (error) { toast.error(funnelSaveError(error, "funil")); }
     finally { setSaving(false); }
   };
   return <Dialog open onOpenChange={(open) => !saving && !open && onClose()}>

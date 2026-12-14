@@ -6,4 +6,4 @@
 - [x] Permitir renomear etapas e acrescentar colunas no funil.
 - [x] Permitir criar funis e excluir da lista funis adicionais vazios sem perder registros ou interromper integrações.
 - [x] Validar regras de gerenciamento de funis: cinco testes aprovados e prévia sem erros.
-- [ ] Validar criação, renomeação e exclusão com sessão autenticada: acesso de teste não autorizado.
+- [x] Validar criação de funis de Prospecção e Venda, inclusão da primeira etapa e exclusão dos funis de teste com a sessão do administrador.
