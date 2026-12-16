@@ -94,11 +94,12 @@ function FunisPage() {
     .filter((s) => s["funnel_id"] === SALES_FUNNEL_ID)
     .sort((a, b) => a["position"] - b["position"])[0];
 
-  const refresh = () => {
-    ["funnels", "stages", "leads", "deals", "tasks", "meetings", "activities", "meeting_qualifications"].forEach((k) =>
-      qc.invalidateQueries({ queryKey: [k] }),
+  const refresh = () =>
+    Promise.all(
+      ["funnels", "stages", "leads", "deals", "tasks", "meetings", "activities", "meeting_qualifications"].map((k) =>
+        qc.invalidateQueries({ queryKey: [k] }),
+      ),
     );
-  };
 
   const overdueByLead = useMemo(() => {
     const set = new Set<string>();
@@ -231,7 +232,7 @@ function FunisPage() {
         }
       />
 
-      {creatingFunnel && <NewFunnelDialog funnels={allFunnels} onClose={() => setCreatingFunnel(false)} onSaved={(id) => { setFunnel(id); refresh(); }} />}
+      {creatingFunnel && <NewFunnelDialog funnels={allFunnels} onClose={() => setCreatingFunnel(false)} onSaved={async (id) => { setFunnel(id); await refresh(); }} />}
       {editingStage && <StageDialog funnelId={editingStage.funnelId} stage={editingStage.stage} stages={stages.filter((stage) => stage["funnel_id"] === editingStage.funnelId)} onClose={() => setEditingStage(null)} onSaved={refresh} />}
       {removingFunnel && <RemoveFunnelDialog funnel={removingFunnel} recordCount={leads.filter((row) => row["funnel_id"] === removingFunnel["id"]).length + deals.filter((row) => row["funnel_id"] === removingFunnel["id"]).length} onClose={() => setRemovingFunnel(null)} onSaved={refresh} />}
 

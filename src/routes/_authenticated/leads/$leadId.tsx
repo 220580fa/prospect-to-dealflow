@@ -81,8 +81,10 @@ function LeadDetail() {
 
   const lead = leads.find((l) => l["id"] === leadId) as Row | undefined;
   const refresh = () =>
-    ["leads", "deals", "tasks", "meetings", "activities"].forEach((k) =>
-      qc.invalidateQueries({ queryKey: [k] }),
+    Promise.all(
+      ["leads", "deals", "tasks", "meetings", "activities"].map((k) =>
+        qc.invalidateQueries({ queryKey: [k] }),
+      ),
     );
 
   if (!lead) {

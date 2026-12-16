@@ -1,5 +1,4 @@
-- [ ] Corrigir validação e retorno de erros compartilhados de criação e edição, sem liberar contas não autorizadas.
-- [ ] Corrigir formulários de cards, tarefas, reuniões, histórico e perda; preservar o funil nas edições e renovar formulários a cada abertura.
-- [ ] Corrigir qualificação com gravação atômica e dados compatíveis com os campos existentes.
-- [ ] Validar criação e edição no navegador, regras com testes e remover apenas registros temporários criados nesta revisão.
-- [ ] Confirmar qual das duas contas de Fabiano apresenta falha de permissão; aguarda resposta.
+- [x] Corrigir validação e retorno de erros compartilhados de criação e edição, sem liberar contas não autorizadas.
+- [x] Corrigir formulários de cards, tarefas, reuniões, histórico e perda; preservar o funil nas edições e renovar formulários a cada abertura.
+- [x] Corrigir qualificação com gravação atômica e dados compatíveis com os campos existentes.
+- [x] Validar criação e edição no navegador, regras com testes e remover apenas registros temporários criados nesta revisão.

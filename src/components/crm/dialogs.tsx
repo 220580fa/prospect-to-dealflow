@@ -58,7 +58,7 @@ function LeadDialogForm({
   profiles: Row[];
   existingLeads: Row[];
   defaults?: Row;
-  onSaved: () => void;
+  onSaved: () => void | Promise<unknown>;
 }) {
   const [form, setForm] = useState<Row>(() => ({
     first_name: "",
@@ -119,7 +119,7 @@ function LeadDialogForm({
         });
       }
       toast.success(lead ? "Lead atualizado." : "Lead criado.");
-      onSaved();
+      await onSaved();
       onOpenChange(false);
     } catch (e) {
       toast.error(crmSaveError(e, "Erro ao salvar lead."));
@@ -231,7 +231,7 @@ function TaskDialogForm({
   leads: Row[];
   profiles: Row[];
   defaults?: Row;
-  onSaved: () => void;
+  onSaved: () => void | Promise<unknown>;
 }) {
   const [form, setForm] = useState<Row>(() => ({
     title: "",
@@ -264,7 +264,7 @@ function TaskDialogForm({
       if (task?.["id"]) await updateRow("tasks", task["id"], payload);
       else await insertRow("tasks", { ...payload, status: "pendente" });
       toast.success("Tarefa salva.");
-      onSaved();
+      await onSaved();
       onOpenChange(false);
     } catch (e) {
       toast.error(crmSaveError(e, "Erro ao salvar tarefa."));
@@ -343,7 +343,7 @@ function MeetingDialogForm({
   onOpenChange: (v: boolean) => void;
   lead: Row | null;
   profiles: Row[];
-  onSaved: () => void;
+  onSaved: () => void | Promise<unknown>;
 }) {
   const [form, setForm] = useState<Row>({
     scheduled_at: new Date(Date.now() + 172800000).toISOString().slice(0, 16),
@@ -405,7 +405,7 @@ function MeetingDialogForm({
       toast.success(
         useGoogle ? `Reunião criada na Google Agenda e convite enviado para ${email}.` : "Reunião agendada.",
       );
-      onSaved();
+      await onSaved();
       onOpenChange(false);
     } catch (e) {
       toast.error(crmSaveError(e, "Erro ao agendar reunião."));
@@ -501,7 +501,7 @@ function QualificationDialogForm({
   profiles: Row[];
   salesStageId?: string;
   salesFunnelId: string;
-  onDone: () => void;
+  onDone: () => void | Promise<unknown>;
 }) {
   const [form, setForm] = useState<Row>({
     problem: "",
@@ -553,7 +553,7 @@ function QualificationDialogForm({
       });
 
       toast.success("Lead qualificado e movido para o Funil de Venda.");
-      onDone();
+      await onDone();
       onOpenChange(false);
     } catch (e) {
       toast.error(crmSaveError(e, "Erro ao qualificar lead."));
@@ -765,7 +765,7 @@ function LossDialogForm({
   table: "leads" | "deals";
   rowId: string | null;
   reasons: Row[];
-  onDone: () => void;
+  onDone: () => void | Promise<unknown>;
 }) {
   const [reason, setReason] = useState<string | undefined>();
   const [notes, setNotes] = useState("");
@@ -792,7 +792,7 @@ function LossDialogForm({
       description: notes || null,
     });
     toast.success("Registro marcado como perdido.");
-    onDone();
+    await onDone();
     onOpenChange(false);
     } catch (error) { toast.error(crmSaveError(error)); }
     finally { setSaving(false); }

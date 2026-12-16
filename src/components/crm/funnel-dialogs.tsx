@@ -11,7 +11,7 @@ import { insertRow, updateRow, type Row } from "@/lib/crm-data";
 import { canRemoveFunnel, funnelSaveError, nextPosition } from "@/lib/funnel-management";
 
 export function StageDialog({ funnelId, stages, stage, onClose, onSaved }: {
-  funnelId: string; stages: Row[]; stage: Row | null; onClose: () => void; onSaved: () => void;
+  funnelId: string; stages: Row[]; stage: Row | null; onClose: () => void; onSaved: () => void | Promise<unknown>;
 }) {
   const [name, setName] = useState(String(stage?.["name"] ?? ""));
   const [saving, setSaving] = useState(false);
@@ -22,7 +22,7 @@ export function StageDialog({ funnelId, stages, stage, onClose, onSaved }: {
     try {
       if (stage) await updateRow("stages", String(stage["id"]), { name: name.trim() });
       else await insertRow("stages", { name: name.trim(), funnel_id: funnelId, position: nextPosition(stages), color: "var(--flow)", probability: 10 });
-      onSaved();
+      await onSaved();
       onClose();
       toast.success(stage ? "Etapa renomeada." : "Etapa criada.");
     } catch (error) {
@@ -40,7 +40,7 @@ export function StageDialog({ funnelId, stages, stage, onClose, onSaved }: {
   </Dialog>;
 }
 
-export function NewFunnelDialog({ funnels, onClose, onSaved }: { funnels: Row[]; onClose: () => void; onSaved: (id: string) => void }) {
+export function NewFunnelDialog({ funnels, onClose, onSaved }: { funnels: Row[]; onClose: () => void; onSaved: (id: string) => void | Promise<unknown> }) {
   const [name, setName] = useState("");
   const [kind, setKind] = useState("prospeccao");
   const [saving, setSaving] = useState(false);
@@ -50,7 +50,7 @@ export function NewFunnelDialog({ funnels, onClose, onSaved }: { funnels: Row[];
     setSaving(true);
     try {
       const created = await insertRow("funnels", { name: name.trim(), kind, position: nextPosition(funnels), archived: false });
-      onSaved(String(created["id"]));
+      await onSaved(String(created["id"]));
       onClose();
       toast.success("Funil criado.");
     } catch (error) { toast.error(funnelSaveError(error, "funil")); }
@@ -70,7 +70,7 @@ export function NewFunnelDialog({ funnels, onClose, onSaved }: { funnels: Row[];
   </Dialog>;
 }
 
-export function RemoveFunnelDialog({ funnel, recordCount, onClose, onSaved }: { funnel: Row; recordCount: number; onClose: () => void; onSaved: () => void }) {
+export function RemoveFunnelDialog({ funnel, recordCount, onClose, onSaved }: { funnel: Row; recordCount: number; onClose: () => void; onSaved: () => void | Promise<unknown> }) {
   const [saving, setSaving] = useState(false);
   const allowed = canRemoveFunnel(String(funnel["id"]), recordCount);
   const remove = async () => {
@@ -85,7 +85,7 @@ export function RemoveFunnelDialog({ funnel, recordCount, onClose, onSaved }: { 
       if (leads.error || deals.error) throw new Error("Não foi possível verificar os cards.");
       if (!canRemoveFunnel(id, (leads.count ?? 0) + (deals.count ?? 0))) throw new Error("Este funil contém cards. Mantenha-o para preservar os registros.");
       await updateRow("funnels", id, { archived: true });
-      onSaved(); onClose(); toast.success("Funil excluído da lista.");
+      await onSaved(); onClose(); toast.success("Funil excluído da lista.");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível excluir o funil."); }
     finally { setSaving(false); }
   };
