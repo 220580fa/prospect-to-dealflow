@@ -10,7 +10,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { AlertTriangle, Clock, Flame, History, MessageCircle, Pencil, Sparkles } from "lucide-react";
+import { ArrowRightLeft, AlertTriangle, Clock, Flame, History, MessageCircle, Pencil, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { brl, compact, daysSince } from "@/lib/crm";
 import { cn } from "@/lib/utils";
@@ -37,11 +37,13 @@ function CardItem({
   onOpen,
   onWhatsApp,
   onHistory,
+  onChangeFunnel,
 }: {
   card: KanbanCard;
   onOpen: (c: KanbanCard) => void;
   onWhatsApp?: ((c: KanbanCard) => void) | undefined;
   onHistory: (c: KanbanCard) => void;
+  onChangeFunnel: (c: KanbanCard) => void;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: card.id });
   const idle = card.idleDays ?? 0;
@@ -98,7 +100,8 @@ function CardItem({
           <span className="label-mono">score {card.score}</span>
         )}
       </div>
-      <div className="mt-2 flex items-center gap-2 border-t border-border pt-2">
+      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-2">
+        <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onChangeFunnel(card); }}><ArrowRightLeft /> Mudar funil</Button>
         <Button
           variant="ghost"
           size="sm"
@@ -137,6 +140,7 @@ function Column({
   onOpen,
   onWhatsApp,
   onHistory,
+  onChangeFunnel,
   onEditStage,
 }: {
   stage: Row;
@@ -144,6 +148,7 @@ function Column({
   onOpen: (c: KanbanCard) => void;
   onWhatsApp?: ((c: KanbanCard) => void) | undefined;
   onHistory: (c: KanbanCard) => void;
+  onChangeFunnel: (c: KanbanCard) => void;
   onEditStage: (stage: Row) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage["id"] });
@@ -171,7 +176,7 @@ function Column({
         )}
       >
         {cards.map((c) => (
-          <CardItem key={c.id} card={c} onOpen={onOpen} onWhatsApp={onWhatsApp} onHistory={onHistory} />
+          <CardItem key={c.id} card={c} onOpen={onOpen} onWhatsApp={onWhatsApp} onHistory={onHistory} onChangeFunnel={onChangeFunnel} />
         ))}
         {cards.length === 0 && (
           <p className="px-2 py-6 text-center text-xs text-muted-foreground">Sem cards</p>
@@ -188,6 +193,7 @@ export function KanbanBoard({
   onMove,
   onWhatsApp,
   onHistory,
+  onChangeFunnel,
   onEditStage,
 }: {
   stages: Row[];
@@ -196,6 +202,7 @@ export function KanbanBoard({
   onMove: (card: KanbanCard, stageId: string) => void;
   onWhatsApp?: ((c: KanbanCard) => void) | undefined;
   onHistory: (c: KanbanCard) => void;
+  onChangeFunnel: (c: KanbanCard) => void;
   onEditStage: (stage: Row) => void;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -222,6 +229,7 @@ export function KanbanBoard({
             onOpen={onOpen}
             onWhatsApp={onWhatsApp}
             onHistory={onHistory}
+            onChangeFunnel={onChangeFunnel}
             onEditStage={onEditStage}
           />
         ))}

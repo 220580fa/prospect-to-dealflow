@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LeadDialog, Pick } from "@/components/crm/dialogs";
-import { useLeads, useProfiles, useStages } from "@/lib/crm-data";
+import { useLeads, useProfiles, useStages, useFunnels } from "@/lib/crm-data";
 import { PROSPECT_FUNNEL_ID, brl, dateShort, daysSince, leadName } from "@/lib/crm";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,7 @@ function LeadsPage() {
   const { data: leads = [] } = useLeads();
   const { data: stages = [] } = useStages();
   const { data: profiles = [] } = useProfiles();
+  const { data: funnels = [] } = useFunnels();
   const [term, setTerm] = useState("");
   const [stage, setStage] = useState("all");
   const [owner, setOwner] = useState("all");
@@ -61,7 +62,7 @@ function LeadsPage() {
           <Pick
             value={stage}
             onChange={setStage}
-            options={[{ value: "all", label: "Todas as etapas" }, ...prospectStages.map((s) => ({ value: s["id"], label: s["name"] }))]}
+            options={[{ value: "all", label: "Todas as etapas" }, ...stages.map((s) => ({ value: s["id"], label: s["name"] }))]}
           />
         </div>
         <div className="w-52">
@@ -131,7 +132,8 @@ function LeadsPage() {
       <LeadDialog
         open={creating}
         onOpenChange={setCreating}
-        stages={prospectStages}
+        funnels={funnels}
+        stages={stages}
         profiles={profiles}
         existingLeads={leads}
         defaults={{ funnel_id: PROSPECT_FUNNEL_ID, stage_id: prospectStages[0]?.["id"] }}

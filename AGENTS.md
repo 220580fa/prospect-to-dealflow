@@ -15,3 +15,5 @@
 - CRM writes share validation and PostgREST error normalization in crm-write.ts so creation, editing and status updates report failures consistently without bypassing RLS.
 - Multi-record lead qualification uses the SECURITY INVOKER qualify_crm_lead transaction so questionnaire, opportunity, task and conversion commit together, preserving existing access policies.
 - Reopenable CRM dialogs mount their form only while open and await query refreshes before closing so immediate reopening uses fresh persisted values; lead edits resolve stages within the lead's own funnel.
+- Funnel boards show active leads and open deals by their actual funnel_id, regardless of funnel kind; moving cards changes placement without converting or duplicating records, so identity and histories remain intact.
+- Lead creation, editing and card transfers validate active destination funnels and matching stages through card-placement.ts; entering built-in SQL still requires qualification.

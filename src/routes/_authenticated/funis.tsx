@@ -29,6 +29,8 @@ import { runWhatsAppStageAutomations } from "@/lib/whatsapp.functions";
 import { useCurrentProfile } from "@/lib/crm-data";
 import { CardHistory, type HistoryTarget } from "@/components/crm/card-history";
 import { NewFunnelDialog, RemoveFunnelDialog, StageDialog } from "@/components/crm/funnel-dialogs";
+import { MoveCardDialog } from "@/components/crm/move-card-dialog";
+import { visibleFunnelCards } from "@/lib/card-placement";
 import { SQL_STAGE_ID, WON_STAGE_ID } from "@/lib/funnel-management";
 
 export const Route = createFileRoute("/_authenticated/funis")({
@@ -51,6 +53,7 @@ function FunisPage() {
   const [selectedFunnel, setFunnel] = useState<string>(PROSPECT_FUNNEL_ID);
   const [ownerFilter, setOwnerFilter] = useState("all");
   const [newLead, setNewLead] = useState(false);
+  const [movingCard, setMovingCard] = useState<KanbanCard | null>(null);
   const [qualifyLead, setQualifyLead] = useState<Row | null>(null);
   const [lossTarget, setLossTarget] = useState<{ table: "leads" | "deals"; id: string } | null>(null);
   const [chatLead, setChatLead] = useState<Row | null>(null);
@@ -84,7 +87,6 @@ function FunisPage() {
   const funnels = allFunnels.filter((row) => !row["archived"]);
   const activeFunnel = funnels.find((row) => row["id"] === selectedFunnel) ?? funnels[0];
   const funnel = String(activeFunnel?.["id"] ?? "");
-  const isProspect = activeFunnel?.["kind"] === "prospeccao";
   const funnelStages = useMemo(
     () => stages.filter((s) => s["funnel_id"] === funnel).sort((a, b) => a["position"] - b["position"]),
     [stages, funnel],
@@ -111,31 +113,30 @@ function FunisPage() {
   }, [tasks]);
 
   const cards: KanbanCard[] = useMemo(() => {
-    const source = isProspect
-      ? leads.filter((l) => l["funnel_id"] === funnel && l["status"] !== "perdido" && l["status"] !== "convertido")
-      : deals.filter((d) => d["funnel_id"] === funnel && d["status"] === "aberto");
+    const source = visibleFunnelCards(leads, deals, funnel);
     return source
       .filter((r) => ownerFilter === "all" || r["owner_id"] === ownerFilter)
       .map((r) => ({
         id: r["id"],
         stageId: r["stage_id"],
-        title: isProspect ? leadName(r) || "Lead" : r["title"],
-        subtitle: isProspect ? (r["company_name"] ?? r["job_title"] ?? "") : (r["source"] ?? ""),
-        value: Number((isProspect ? r["potential_value"] : r["value"]) ?? 0),
+        title: r["__table"] === "leads" ? leadName(r) || "Lead" : r["title"],
+        subtitle: r["__table"] === "leads" ? (r["company_name"] ?? r["job_title"] ?? "") : (r["source"] ?? ""),
+        value: Number((r["__table"] === "leads" ? r["potential_value"] : r["value"]) ?? 0),
         owner: profiles.find((p) => p["id"] === r["owner_id"])?.["name"]?.split(" ")[0],
         temperature: r["temperature"] ?? null,
-        score: isProspect ? (r["lead_score"] ?? null) : (r["probability"] ?? null),
+        score: r["__table"] === "leads" ? (r["lead_score"] ?? null) : (r["probability"] ?? null),
         idleDays: idleDaysOf(r),
-        hasOverdueTask: overdueByLead.has(isProspect ? r["id"] : r["lead_id"]),
+        hasOverdueTask: overdueByLead.has(r["__table"] === "leads" ? r["id"] : r["lead_id"]),
         isNew: Date.now() - new Date(r["created_at"]).getTime() < 1000 * 60 * 60 * 24,
-        unreadCount: unreadByLead.get(isProspect ? r["id"] : r["lead_id"]) ?? 0,
+        unreadCount: unreadByLead.get(r["__table"] === "leads" ? r["id"] : r["lead_id"]) ?? 0,
         raw: r,
       }));
-  }, [isProspect, leads, deals, funnel, ownerFilter, profiles, overdueByLead, unreadByLead]);
+  }, [leads, deals, funnel, ownerFilter, profiles, overdueByLead, unreadByLead]);
 
   const totals = cards.reduce((s, c) => s + c.value, 0);
 
   const onMove = async (card: KanbanCard, stageId: string) => {
+    const isProspect = card.raw["__table"] === "leads";
     if (isProspect && sqlStage && stageId === sqlStage["id"]) {
       const done = meetings.some((m) => m["lead_id"] === card.id && m["status"] === "realizada");
       if (!done) {
@@ -201,7 +202,7 @@ function FunisPage() {
         <div className="label-mono ml-auto">
           {cards.length} cards · {compact(totals)} ({brl(totals)})
         </div>
-        {isProspect && (
+        {activeFunnel && (
           <Button disabled={funnelStages.length === 0} onClick={() => setNewLead(true)}>
             <Plus className="mr-2 h-4 w-4" /> Novo lead
           </Button>
@@ -219,22 +220,25 @@ function FunisPage() {
         onOpen={(c) =>
           navigate({
             to: "/leads/$leadId",
-            params: { leadId: isProspect ? c.id : (c.raw["lead_id"] ?? c.id) },
+            params: { leadId: c.raw["__table"] === "leads" ? c.id : (c.raw["lead_id"] ?? c.id) },
           })
         }
         onMove={onMove}
         onEditStage={(stage) => setEditingStage({ stage, funnelId: funnel })}
-        onHistory={(card) => setHistoryTarget(isProspect
+        onChangeFunnel={setMovingCard}
+        onHistory={(card) => setHistoryTarget(card.raw["__table"] === "leads"
           ? { title: card.title, leadId: card.id }
           : { title: card.title, dealId: card.id, ...(card.raw["lead_id"] ? { leadId: String(card.raw["lead_id"]) } : {}) })}
         onWhatsApp={(c) =>
-          setChatLead(isProspect ? c.raw : (leads.find((l) => l["id"] === c.raw["lead_id"]) ?? null))
+          setChatLead(c.raw["__table"] === "leads" ? c.raw : (leads.find((l) => l["id"] === c.raw["lead_id"]) ?? null))
         }
       />
 
       {creatingFunnel && <NewFunnelDialog funnels={allFunnels} onClose={() => setCreatingFunnel(false)} onSaved={async (id) => { setFunnel(id); await refresh(); }} />}
       {editingStage && <StageDialog funnelId={editingStage.funnelId} stage={editingStage.stage} stages={stages.filter((stage) => stage["funnel_id"] === editingStage.funnelId)} onClose={() => setEditingStage(null)} onSaved={refresh} />}
       {removingFunnel && <RemoveFunnelDialog funnel={removingFunnel} recordCount={leads.filter((row) => row["funnel_id"] === removingFunnel["id"]).length + deals.filter((row) => row["funnel_id"] === removingFunnel["id"]).length} onClose={() => setRemovingFunnel(null)} onSaved={refresh} />}
+
+      {movingCard && <MoveCardDialog row={movingCard.raw} table={movingCard.raw["__table"] === "leads" ? "leads" : "deals"} funnels={funnels} stages={stages} onClose={() => setMovingCard(null)} onSaved={refresh} />}
 
       {historyTarget && <CardHistory target={historyTarget} onClose={() => setHistoryTarget(null)} />}
 
@@ -250,7 +254,8 @@ function FunisPage() {
       <LeadDialog
         open={newLead}
         onOpenChange={setNewLead}
-        stages={funnelStages}
+        funnels={funnels}
+        stages={stages}
         profiles={profiles}
         existingLeads={leads}
         key={`${funnel}:${newLead}`}

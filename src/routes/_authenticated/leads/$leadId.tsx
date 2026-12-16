@@ -28,6 +28,7 @@ import { InteractionHistory } from "@/components/crm/card-history";
 import {
   useCurrentProfile,
   useDeals,
+  useFunnels,
   useLeads,
   useLossReasons,
   useMeetings,
@@ -66,6 +67,7 @@ function LeadDetail() {
   const qc = useQueryClient();
   const { data: leads = [] } = useLeads();
   const { data: stages = [] } = useStages();
+  const { data: funnels = [] } = useFunnels();
   const { data: profiles = [] } = useProfiles();
   const { data: tasks = [] } = useTasks();
   const { data: meetings = [] } = useMeetings();
@@ -96,7 +98,6 @@ function LeadDetail() {
   const leadTasks = tasks.filter((t) => t["lead_id"] === leadId);
   const leadMeetings = meetings.filter((m) => m["lead_id"] === leadId);
   const leadDeals = deals.filter((d) => d["lead_id"] === leadId);
-  const prospectStages = stages.filter((s) => s["funnel_id"] === lead["funnel_id"]);
   const firstSalesStage = stages
     .filter((s) => s["funnel_id"] === SALES_FUNNEL_ID)
     .sort((a, b) => a["position"] - b["position"])[0];
@@ -254,7 +255,8 @@ function LeadDetail() {
         open={editing}
         onOpenChange={setEditing}
         lead={lead}
-        stages={prospectStages}
+        funnels={funnels}
+        stages={stages}
         profiles={profiles}
         existingLeads={leads}
         onSaved={refresh}

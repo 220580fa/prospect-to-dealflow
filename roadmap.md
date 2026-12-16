@@ -1,4 +1,3 @@
-- [x] Corrigir validação e retorno de erros compartilhados de criação e edição, sem liberar contas não autorizadas.
-- [x] Corrigir formulários de cards, tarefas, reuniões, histórico e perda; preservar o funil nas edições e renovar formulários a cada abertura.
-- [x] Corrigir qualificação com gravação atômica e dados compatíveis com os campos existentes.
-- [x] Validar criação e edição no navegador, regras com testes e remover apenas registros temporários criados nesta revisão.
+- [x] Escolher funil e etapa ao criar e editar leads, mantendo um card visível no destino.
+- [x] Permitir mudar o funil diretamente nos cards sem perder vínculos ou histórico.
+- [x] Validar as regras e os fluxos no navegador: 5 verificações autenticadas e 19 testes aprovados; registros temporários removidos.

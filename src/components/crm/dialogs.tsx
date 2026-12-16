@@ -33,7 +33,9 @@ import {
 import { insertRow, logActivity, updateRow, qualifyLead, type Row } from "@/lib/crm-data";
 import { scheduleGoogleMeeting } from "@/lib/calendar.functions";
 
-import { crmSaveError, nonNegativeNumber, requiredDate, resolveLeadStage, qualificationPayload } from "@/lib/crm-write";
+import { crmSaveError, nonNegativeNumber, requiredDate, qualificationPayload } from "@/lib/crm-write";
+
+import { cardPlacement, destinationStages } from "@/lib/card-placement";
 
 /* ---------------- Lead ---------------- */
 
@@ -45,6 +47,7 @@ function LeadDialogForm({
   open,
   onOpenChange,
   lead,
+  funnels,
   stages,
   profiles,
   existingLeads,
@@ -54,6 +57,7 @@ function LeadDialogForm({
   open: boolean;
   onOpenChange: (v: boolean) => void;
   lead?: Row | null;
+  funnels: Row[];
   stages: Row[];
   profiles: Row[];
   existingLeads: Row[];
@@ -77,6 +81,11 @@ function LeadDialogForm({
   const set = (k: string, v: unknown) => setForm((f) => ({ ...f, [k]: v }));
   const [saving, setSaving] = useState(false);
 
+  const activeFunnels = funnels.filter((f) => !f["archived"]);
+  const funnelId = String(form["funnel_id"] ?? activeFunnels[0]?.["id"] ?? "");
+  const availableStages = destinationStages(stages, funnelId);
+  const stageId = String(form["stage_id"] ?? availableStages[0]?.["id"] ?? "");
+
   const duplicate = existingLeads.find(
     (l) =>
       l["id"] !== form["id"] &&
@@ -92,7 +101,7 @@ function LeadDialogForm({
     if (saving) return;
     setSaving(true);
     try {
-      const placement = resolveLeadStage(stages, form["stage_id"] ?? defaults?.["stage_id"], form["funnel_id"] ?? defaults?.["funnel_id"]);
+      const placement = cardPlacement(funnels, stages, funnelId, stageId, "leads", lead?.["stage_id"]);
       const payload = {
         first_name: String(form["first_name"]).trim(),
         last_name: form["last_name"] || null,
@@ -108,7 +117,9 @@ function LeadDialogForm({
         ...placement,
       };
       if (lead?.["id"]) {
-        await updateRow("leads", lead["id"], payload);
+        const moved = placement.funnel_id !== lead["funnel_id"] || placement.stage_id !== lead["stage_id"];
+        await updateRow("leads", lead["id"], { ...payload, ...(moved ? { stage_entered_at: new Date().toISOString() } : {}) });
+        if (moved) await logActivity({ lead_id: lead["id"], type: "mudanca_funil", title: `Movido para ${activeFunnels.find((f) => f["id"] === funnelId)?.["name"]}`, description: `Etapa: ${availableStages.find((s) => s["id"] === stageId)?.["name"]}` });
       } else {
         const created = await insertRow("leads", { ...payload, stage_entered_at: new Date().toISOString() });
         await logActivity({
@@ -178,11 +189,14 @@ function LeadDialogForm({
               options={profiles.map((p) => ({ value: p["id"], label: p["name"] }))}
             />
           </Field>
+          <Field label="Funil">
+            <Pick value={funnelId} onChange={(id) => setForm((f) => ({ ...f, funnel_id: id, stage_id: destinationStages(stages, id)[0]?.["id"] ?? "" }))} options={activeFunnels.map((f) => ({ value: f["id"], label: f["name"] }))} />
+          </Field>
           <Field label="Etapa">
             <Pick
-              value={form["stage_id"] ?? stages[0]?.["id"]}
+              value={stageId}
               onChange={(v) => set("stage_id", v)}
-              options={stages.map((s) => ({ value: s["id"], label: s["name"] }))}
+              options={availableStages.map((s) => ({ value: s["id"], label: s["name"] }))}
             />
           </Field>
           <Field label="Valor potencial (R$)">
@@ -193,6 +207,7 @@ function LeadDialogForm({
             />
           </Field>
         </div>
+        {!availableStages.length && <p className="text-sm text-destructive">Adicione uma etapa neste funil antes de criar ou mover o lead.</p>}
         <Field label="Observações">
           <Textarea value={form["notes"] ?? ""} onChange={(e) => set("notes", e.target.value)} />
         </Field>
@@ -201,7 +216,7 @@ function LeadDialogForm({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button onClick={save} disabled={saving}>
+          <Button onClick={save} disabled={saving || !availableStages.length}>
             Salvar
           </Button>
         </DialogFooter>
